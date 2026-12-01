@@ -5,7 +5,6 @@ import { useAutoAnimate } from "@formkit/auto-animate/react";
 
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Input } from "../../../components/ui/input";
 import { Skeleton } from "../../../components/ui/skeleton";
 
@@ -31,9 +30,10 @@ function StatusFilterChip(props: {
       onClick={props.onClick}
       disabled={props.disabled}
       aria-label={props.srLabel ?? props.label}
+      aria-pressed={props.active}
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
-        props.active ? "bg-violet-100 text-violet-700" : "text-[#747479] hover:bg-black/5 hover:text-black",
+        "warehouse-status-filter inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-[background-color,color,box-shadow] duration-150",
+        props.active ? "bg-violet-100 text-violet-700" : "text-[#747479] hover:bg-[#F6F3FF] hover:text-[#5B21B6]",
         props.disabled && "opacity-60",
       )}
     >
@@ -81,12 +81,12 @@ function ProgressCircle(props: { value: number; label: string }) {
   return (
     <div className="relative grid h-12 w-12 place-items-center rounded-full bg-transparent">
       <svg viewBox="0 0 36 36" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <circle cx={18} cy={18} r={r} className="fill-none stroke-muted" strokeWidth="3.5" />
+        <circle cx={18} cy={18} r={r} className="fill-none stroke-[#F0F0F0]" strokeWidth="3.5" />
         <circle
           cx={18}
           cy={18}
           r={r}
-          className="fill-none stroke-emerald-500"
+          className="warehouse-progress-ring fill-none stroke-emerald-500"
           strokeWidth="3.5"
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
@@ -99,41 +99,53 @@ function ProgressCircle(props: { value: number; label: string }) {
   );
 }
 
+function OrderStateMark() {
+  return (
+    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#16C55B]" aria-label="Собрано">
+      <BoxCheckIcon className="h-6 w-6 [filter:brightness(0)_invert(1)]" />
+    </div>
+  );
+}
+
 function OrderCardSkeleton() {
   return (
-    <div className="rounded-2xl border bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-4 w-40" />
+    <div className="warehouse-order-card-skeleton">
+      <div className="flex items-start justify-between gap-3 border-b border-[#F0F0F0] pb-3">
+        <div className="min-w-0 space-y-2">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-3.5 w-40 max-w-full" />
         </div>
         <Skeleton className="h-12 w-12 rounded-full" />
       </div>
 
-      <div className="mt-4 grid gap-2">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-4 w-4 rounded" />
-          <Skeleton className="h-4 w-40" />
+      <div className="grid gap-1 pt-2">
+        <div className="flex items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-32 max-w-full" />
+          </div>
+          <Skeleton className="h-3.5 w-24 max-w-[35%]" />
         </div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-4 w-4 rounded" />
-          <Skeleton className="h-4 w-32" />
-        </div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-4 w-4 rounded" />
-          <Skeleton className="h-4 w-28" />
+        <div className="flex items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Skeleton className="h-4 w-4 shrink-0 rounded" />
+            <Skeleton className="h-4 w-32 max-w-full" />
+          </div>
+          <Skeleton className="h-4 w-28 max-w-[40%]" />
         </div>
       </div>
     </div>
   );
 }
 
-function OrderCard(props: {
+export function OrderCard(props: {
   it: OrderItem;
   mode: WarehouseQueueState["mode"];
   reasonLabel: string | null;
   forcedUpdate: boolean;
   actionsDisabled: boolean;
+  compact?: boolean;
+  className?: string;
   onOpen: () => void;
   onPrimary?: () => void;
   primaryLabel?: string | null;
@@ -143,6 +155,15 @@ function OrderCard(props: {
   const receiptPending = hasPendingReceiptUpdate(props.it.printed, update);
   const hasUpdateWarning = update?.status_review_required || update?.picking_review_required || receiptPending;
   const statusUp = safeToUpper(props.it.picking_status);
+  const printStatus = props.it.print_status ?? (props.it.printed === 1 ? "printed" : "not_printed");
+  const orderStatusLabel =
+    printStatus === "print_failed"
+      ? "Ошибка печати"
+      : statusUp === "PICK_FAILED"
+        ? "Ошибка сборки"
+        : statusUp === "PARTIALLY_PICKED"
+          ? "Собрано частично"
+          : null;
   const createdAtRaw =
     (props.it as any).created_at ??
     (props.it as any).createdAt ??
@@ -157,6 +178,7 @@ function OrderCard(props: {
   const finisherLabel =
     (props.it.finished_by_display && String(props.it.finished_by_display).trim()) ||
     (props.it.finished_by_user_id != null ? `User #${props.it.finished_by_user_id}` : null);
+  const isOrdersListCard = props.className?.split(/\s+/).includes("warehouse-order-list-card") ?? false;
 
   return (
     <div
@@ -174,19 +196,36 @@ function OrderCard(props: {
         }
       }}
       className={cn(
-        "group cursor-pointer rounded-2xl border bg-white p-0 transition-shadow hover:bg-[#F8F8F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        "warehouse-queue-card group cursor-pointer rounded-2xl border p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        isOrdersListCard
+          ? "border-[#E5E5E5] bg-white transition-[background-color,border-color,box-shadow] duration-150 hover:border-[#D9D9D9] hover:bg-white active:bg-[#FAFAFA]"
+          : "border-[#F1F1F1] bg-[#F8F8F8] transition-[background-color,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-[#E6E6E6] hover:bg-white active:translate-y-0",
+        props.className,
         props.forcedUpdate && "cursor-not-allowed opacity-70",
       )}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-[#EDEDED]">
-        <div className="min-w-0 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="truncate text-lg font-semibold">{props.it.number ? `#${props.it.number}` : `#${props.it.id}`}</div>
+      <div className={cn("flex shrink-0 items-start justify-between gap-2 border-b", isOrdersListCard ? "border-[#ECECEC]" : "border-[#F4F4F4]")}>
+        <div className={cn("min-w-0 p-3", props.compact && "flex-1")}>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className={cn("truncate font-semibold", props.compact ? "text-base" : "text-lg")}>{props.it.number ? `#${props.it.number}` : `#${props.it.id}`}</div>
+            {orderStatusLabel ? (
+              <Badge
+                variant="outline"
+                className={cn(
+                  "max-w-full truncate rounded-md px-1.5 py-0 text-[11px] font-medium leading-4",
+                  printStatus === "print_failed" || statusUp === "PICK_FAILED"
+                    ? "border-red-200 bg-red-50 text-red-600"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-700",
+                )}
+              >
+                {orderStatusLabel}
+              </Badge>
+            ) : null}
           </div>
-          <div className="mt-1 text-xs text-muted-foreground">Заказ создан: {createdAt ?? "—"}</div>
+          <div className={cn("mt-1 text-xs text-muted-foreground", props.compact && "text-[12px]")}>Заказ создан: {createdAt ?? "—"}</div>
           {update?.updated_at && hasUpdateWarning && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800" title={update.fields.join(", ")}>
+            <div className={cn("mt-2 flex flex-wrap gap-1.5", props.compact && "mt-1 gap-1")}>
+              <Badge variant="outline" className="max-w-full truncate border-amber-200 bg-amber-50 text-amber-800" title={update.fields.join(", ")}>
                 Обновлён в МойСкладе · {formatRuDateTime(update.updated_at)}
               </Badge>
               {update.status_review_required && <Badge variant="secondary">Проверьте статус</Badge>}
@@ -198,45 +237,47 @@ function OrderCard(props: {
 
 
 
-        <div className="flex items-center gap-2 p-3">
-          <ProgressCircle value={pct} label={`${Math.round(pct)}%`} />
+        <div className="flex shrink-0 items-center gap-2 p-3">
+          {statusUp === "PICKED" ? <OrderStateMark /> : <ProgressCircle value={pct} label={`${Math.round(pct)}%`} />}
         </div>
 
       </div>
 
-      <div className=" grid text-[14px] py-2">
+      <div className={cn("warehouse-order-card-body grid py-2 text-[14px]", props.compact && "py-1 text-[12px]")}>
 
-        <div className="flex items-center justify-between gap-3 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2 text-[14px] text-black">
-            <ProfileFilledIcon className="h-5 w-5 text-[#757575]" />
-            <span className="truncate">{props.it.client_name || "—"}</span>
+        <div className={cn("flex items-center justify-between gap-3 px-3 py-2", props.compact && "py-1.5")}>
+          <div className={cn("flex min-w-0 items-center gap-2 text-black", props.compact ? "text-[13px]" : "text-[14px]")}>
+            <ProfileFilledIcon className={cn("shrink-0 text-[#757575]", props.compact ? "h-4 w-4" : "h-5 w-5")} />
+            <span className="truncate" title={props.it.client_name || "—"}>{props.it.client_name || "—"}</span>
           </div>
-          <div className="flex items-center gap-2 text-[14px] text-[#757575]">
-            <span className="font-mono">{props.it.client_phone || "—"}</span>
+          <div className={cn("flex min-w-0 items-center justify-end text-[#757575]", props.compact ? "max-w-[104px] text-[12px]" : "gap-2 text-[14px]")}>
+            <span className="truncate font-mono" title={props.it.client_phone || "—"}>{props.it.client_phone || "—"}</span>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 px-3 py-2">
-          <div className="flex items-center gap-2 text-[14px] text-black">
-            <BoxCheckIcon className="h-5 w-5 text-[#757575]" />
+        <div className={cn("flex items-center justify-between gap-3 px-3 py-2", props.compact && "py-1.5")}>
+          <div className={cn("flex min-w-0 items-center gap-2 text-black", props.compact ? "text-[12px]" : "text-[14px]")}>
+            <BoxCheckIcon className={cn("shrink-0 text-[#757575]", props.compact ? "h-4 w-4" : "h-5 w-5")} />
             <span>Товаров в заказе</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="rounded-full justify-center px-1.5 py-0 bg-[#757575] text-white font-medium">
+          <div className={cn("flex shrink-0 items-center gap-2", props.compact && "gap-1.5")}>
+            <Badge variant="secondary" className="rounded-full justify-center bg-[#757575] px-1.5 py-0 font-medium text-white">
               {props.it.items_count ?? "—"}
             </Badge>
-            <div className="font-medium pl-2 border-l border-[#e5e5e5] text-[14px]">{formatSum(props.it.total)} сум</div>
+            <div className={cn("border-l border-[#e5e5e5] pl-2 font-medium tabular-nums", isOrdersListCard && "whitespace-nowrap", props.compact ? "text-[12px]" : "text-[14px]")}>{formatSum(props.it.total)} сум</div>
           </div>
         </div>
       </div>
       {showFinishedMeta ? (
-        <div className="text-[13px] text-[#757575] px-3 py-[10px] border-t border-[#EDEDED]">
+        <div className="shrink-0 border-t border-[#EDEDED] px-3 py-[10px] text-[13px] text-[#757575]">
           <div>Заказ собран: {finishedAt}</div>
           <div>Собирал: {finisherLabel ?? "—"}</div>
         </div>
       ) : null}
 
       {props.mode === "problems" && props.it.partial_reason_comment ? (
-        <div className="mt-3 line-clamp-2 text-xs text-muted-foreground">Комментарий: {String(props.it.partial_reason_comment)}</div>
+        <div className={cn("mt-3 line-clamp-2 text-xs text-muted-foreground", isOrdersListCard && "border-t border-[#EDEDED] px-3 py-2")}>
+          Комментарий: {String(props.it.partial_reason_comment)}
+        </div>
       ) : null}
 
 
@@ -255,7 +296,7 @@ export function WarehouseOrdersPage(props: {
   partialReasons: Array<{ code: string; label: string }>;
 }) {
   const s = props.s;
-  const [listRef] = useAutoAnimate<HTMLDivElement>({ duration: 220, easing: "ease-in-out" });
+  const [listRef] = useAutoAnimate<HTMLDivElement>({ duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   const { setActivity } = useTitleBarActivity();
 
   React.useEffect(() => {
@@ -313,7 +354,7 @@ export function WarehouseOrdersPage(props: {
     <div className="space-y-4">
       {props.chromeTabs}
 
-      <div className="overflow-hidden ">
+      <div className="warehouse-orders-content overflow-hidden">
         <div className="bg-white px-4 py-4 text-black">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="text-[24px] font-semibold tracking-tight">{headerTitle}</h1>
@@ -323,7 +364,7 @@ export function WarehouseOrdersPage(props: {
         <div className="h-px bg-black/10" />
 
         <div className="bg-white px-4 py-4 text-black">
-          <div className="flex flex-col gap-4 sm:flex-row justify-between sm:items-center">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full min-w-[275px] max-w-[350px]">
               <Search
                 className="pointer-events-none absolute left-2 top-1/2 h-[20px] w-[20px] -translate-y-1/2 text-[#747479]"
@@ -333,11 +374,11 @@ export function WarehouseOrdersPage(props: {
                 value={s.q}
                 onChange={(e) => s.setQ(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="rounded-lg bg-white pl-9 text-black placeholder:text-[#747479]"
+                className="h-9 rounded-lg border-[#E5E5E5] bg-white pl-9 text-black shadow-[0_1px_2px_rgb(19_19_20_/_4%)] placeholder:text-[#747479]"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 min-w-[451px] sm:ml-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
               {s.mode === "queue" ? (
                 <>
                   <StatusFilterChip
@@ -378,36 +419,24 @@ export function WarehouseOrdersPage(props: {
                 </>
               )}
 
-              <button
-                type="button"
-                onClick={() => s.setStatusFilter("")}
-                disabled={s.loading || s.statusFilter === ""}
-                className={cn(
-                  "ml-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#C4C4CC] transition-colors hover:bg-white/10 hover:text-black",
-                  (s.loading || s.statusFilter === "") && "text-[#C4C4CC] hover:bg-transparent hover:text-[#C4C4CC]",
-                )}
-              >
-                Сбросить
-              </button>
             </div>
           </div>
         </div>
       </div>
 
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{s.mode === "problems" ? "Проблемные заказы" : "Список"}</CardTitle>
-          <CardDescription>
-            {s.mode === "problems"
-              ? "PICK_FAILED. Можно открыть заказ и посмотреть причину и аудит."
-              : "Заказы для сборки. Клик по заказу открывает экран сборки."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {s.error && <Badge variant="destructive">{s.error}</Badge>}
+      <section className="warehouse-orders-section" aria-label={s.mode === "problems" ? "Проблемные заказы" : "Очередь заказов"}>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold leading-6">{s.mode === "problems" ? "Список проблемных заказов" : "Список"}</h2>
+            <p className="text-sm leading-5 text-[#747479]">
+              {s.mode === "problems"
+                ? "PICK_FAILED. Можно открыть заказ и посмотреть причину и аудит."
+                : "Заказы для сборки. Клик по заказу открывает экран сборки."}
+            </p>
+          </div>
+          {s.error && <Badge role="alert" variant="destructive">{s.error}</Badge>}
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" ref={listRef}>
+          <div className="warehouse-orders-grid" ref={listRef}>
             {s.loading ? (
               <>
                 {Array.from({ length: 6 }).map((_, idx) => (
@@ -416,7 +445,7 @@ export function WarehouseOrdersPage(props: {
               </>
             ) : (
               <>
-                {visibleItems.length === 0 && <div className="text-sm text-muted-foreground">Пусто.</div>}
+                {visibleItems.length === 0 && <div className="warehouse-empty-state text-sm">Пусто.</div>}
 
                 {visibleItems.map((it) => {
                   const statusUp = safeToUpper(it.picking_status);
@@ -440,6 +469,7 @@ export function WarehouseOrdersPage(props: {
                       forcedUpdate={props.forcedUpdate}
                       actionsDisabled={ctaDisabled}
                       onOpen={() => void s.openDetail(it.id)}
+                      className="warehouse-order-list-card"
                       onPrimary={
                         s.mode === "queue"
                           ? () => (primaryCta === "Начать" ? void s.pickingStart(it.id) : void s.openDetail(it.id))
@@ -452,8 +482,7 @@ export function WarehouseOrdersPage(props: {
               </>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </section>
     </div>
   );
 }

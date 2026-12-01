@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { ChevronLeft, ImageOff, Info, RotateCw, ScanLine } from "lucide-react";
+import { ChevronLeft, ImageOff, Info, RotateCw, ScanLine, Search } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 
 import {
@@ -26,6 +26,7 @@ import { BoxCheckIcon } from "@/components/icons";
 
 import { formatSum, hasPendingReceiptUpdate, percent } from "../ui";
 import type { WarehouseQueueState } from "../useWarehouseQueue";
+import { OrderCard } from "./WarehouseOrdersPage";
 
 function ProgressRing(props: { value: number; className?: string }) {
   const r = 7;
@@ -56,6 +57,7 @@ function ProgressRing(props: { value: number; className?: string }) {
 function PickItemThumb(props: { url: string | null | undefined; alt: string; className?: string }) {
   const [state, setState] = React.useState<"idle" | "loading" | "loaded" | "error">("idle");
   const lastBaseRef = React.useRef<string>("");
+  const failedBaseRef = React.useRef<string>("");
 
   React.useEffect(() => {
     const stripQuery = (u: string) => {
@@ -66,7 +68,6 @@ function PickItemThumb(props: { url: string | null | undefined; alt: string; cla
     const raw = (props.url || "").trim();
     const base = raw ? stripQuery(raw) : "";
 
-    // Preserve UX: when only the presigned query string changes, don't reset the loader.
     const prevBase = lastBaseRef.current;
     lastBaseRef.current = base;
 
@@ -75,8 +76,10 @@ function PickItemThumb(props: { url: string | null | undefined; alt: string; cla
       return;
     }
 
-    if (prevBase && prevBase === base) return;
+    // A refreshed signed URL should retry after a failed request, even when its path is unchanged.
+    if (prevBase && prevBase === base && failedBaseRef.current !== base) return;
 
+    failedBaseRef.current = "";
     setState("loading");
   }, [props.url]);
 
@@ -85,7 +88,7 @@ function PickItemThumb(props: { url: string | null | undefined; alt: string; cla
       {state === "loading" ? <Skeleton className="absolute inset-0" /> : null}
       {state === "error" ? (
         <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
-          <ImageOff className="h-4 w-4" />
+          <ImageOff className="h-4 w-4" aria-hidden="true" />
         </div>
       ) : null}
       {props.url ? (
@@ -93,11 +96,19 @@ function PickItemThumb(props: { url: string | null | undefined; alt: string; cla
           src={props.url}
           alt={props.alt}
           className={cn("absolute inset-0 h-full w-full object-cover", state === "loaded" ? "opacity-100" : "opacity-0")}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={() => setState("loaded")}
-          onError={() => setState("error")}
+          onLoad={() => {
+            failedBaseRef.current = "";
+            setState("loaded");
+          }}
+          onError={() => {
+            const url = (props.url || "").trim();
+            const idx = url.indexOf("?");
+            failedBaseRef.current = idx >= 0 ? url.slice(0, idx) : url;
+            setState("error");
+          }}
         />
       ) : null}
     </div>
@@ -115,14 +126,14 @@ function QtyDots(props: { ordered: number; picked: number }) {
   const extra = ordered - visible;
 
   return (
-    <div className="flex items-center gap-1 p-1 bg-[#F8F8F8] rounded-full">
+    <div className="flex items-center gap-1" aria-label={`${picked} из ${ordered} отсканировано`}>
       {Array.from({ length: visible }).map((_, i) => {
         const active = i < picked;
         return (
           <span
             // eslint-disable-next-line react/no-array-index-key
             key={i}
-            className={cn("h-3 w-3 rounded-full", active ? "bg-[#45D16C]" : "bg-[#757575]")}
+            className={cn("h-2 w-2 rounded-full", active ? "bg-[#45D16C]" : "bg-[#757575]")}
             aria-hidden="true"
           />
         );
@@ -147,15 +158,6 @@ function isTesterByFolder(input: unknown): boolean {
   return s.includes("tester") || s.includes("тестер");
 }
 
-function TesterBadge() {
-  return (
-    <div className="inline-flex items-center gap-1 rounded-lg bg-violet-50 px-2 py-1 text-[15px] leading-tight font-medium text-violet-600">
-      <Info className="h-4 w-4" aria-hidden="true" />
-      <span>Tester</span>
-    </div>
-  );
-}
-
 function TesterBadgeMuted() {
   return (
     <div className="inline-flex items-center gap-1 rounded-[6px] bg-violet-50 px-1.5 py-0.5 text-[12px] leading-tight font-medium text-violet-600">
@@ -169,6 +171,14 @@ function toFiniteNumber(v: unknown): number | null {
   if (typeof v !== "number" && (typeof v !== "string" || !v.trim())) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+function formatPositionCount(value: number): string {
+  const count = Math.max(0, Math.floor(value));
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  const word = mod100 >= 11 && mod100 <= 14 ? "позиций" : mod10 === 1 ? "позиция" : mod10 >= 2 && mod10 <= 4 ? "позиции" : "позиций";
+  return `${count} ${word}`;
 }
 
 function OrderPaymentDetails({ payments, items, deliveryPrice, orderTotal }: {
@@ -267,33 +277,29 @@ function PickItemCard(props: {
   return (
     <div
       className={cn(
-        "flex items-start gap-4 rounded-2xl border border-[#EDEDED] bg-white p-2",
-        props.highlight && "ring-2 ring-violet-400",
+        "flex min-h-12 items-center gap-3 border-b border-[#F4F4F4] py-2",
+        props.highlight && "bg-violet-50/40",
       )}
     >
-      <PickItemThumb url={props.it.main_image_mini_url} alt={props.it.name} className="mt-0.5 h-14 w-14 rounded-xl border-[#EDEDED]" />
+      <PickItemThumb url={props.it.main_image_mini_url} alt={props.it.name} className="h-10 w-10 rounded-md border-[#F4F4F4]" />
 
-      <div className="min-w-0 flex flex-col justify-between h-full ">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="truncate text-[18px] font-semibold leading-tight text-black">{props.it.name}</div>
-            {props.it.is_tester ? <TesterBadge /> : null}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-2">
+            <div className="min-w-0 flex-1 break-words text-[15px] font-medium leading-5 text-[#1A1A18]" title={props.it.name}>{props.it.name}</div>
+            {props.it.is_tester ? <TesterBadgeMuted /> : null}
           </div>
 
           {shouldShowRemainingBadge ? (
-            <div className="shrink-0 rounded-lg bg-orange-50 px-3 py-1 text-sm font-semibold text-orange-600">
+            <div className="shrink-0 rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-medium leading-4 text-orange-600">
               {`Осталось ${remaining}`}
             </div>
           ) : null}
         </div>
-        <div className=" flex items-center gap-4 text-[16px] text-[#757575] font-medium">
-          <div className="flex items-center gap-3">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>{picked < 1 ? `Кол-во: ${ordered}` : `Собрано: ${picked}/${ordered}`}</span>
-              {sku ? <span className="text-[14px] font-semibold text-black/60">{`SKU: ${sku}`}</span> : null}
-            </div>
-            {shouldShowDots ? <QtyDots ordered={ordered} picked={picked} /> : null}
-          </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-medium leading-4 text-[#757575]">
+          <span className="shrink-0">{picked < 1 ? `Кол-во: ${ordered}` : `Собрано: ${picked}/${ordered}`}</span>
+          {sku ? <span className="min-w-0 truncate font-semibold text-black/60" title={`SKU: ${sku}`}>{`SKU: ${sku}`}</span> : null}
+          {shouldShowDots ? <span className="shrink-0"><QtyDots ordered={ordered} picked={picked} /></span> : null}
         </div>
       </div>
     </div>
@@ -319,18 +325,18 @@ function ReadyItemRow(props: {
   return (
     <div
       className={cn(
-        "flex w-full items-start gap-3 border-b border-[#EDEDED] px-4 py-3 last:border-0",
+        "flex min-h-12 w-full items-center gap-3 border-b border-[#F4F4F4] px-3 py-1 last:border-0",
         props.highlight ? "bg-violet-50/40" : "bg-white"
       )}
     >
-      <PickItemThumb url={props.it.main_image_mini_url} alt={props.it.name} className="h-11 w-11 rounded-md border-[#EDEDED]" />
+      <PickItemThumb url={props.it.main_image_mini_url} alt={props.it.name} className="h-10 w-10 rounded-md border-[#F4F4F4]" />
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="truncate text-[14px] font-semibold leading-tight text-[#0B0B0B]">{props.it.name}</div>
+          <div className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-[18px] text-[#1A1A18]" title={props.it.name}>{props.it.name}</div>
           {props.it.is_tester ? (props.testerBadge ?? <TesterBadgeMuted />) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-medium leading-tight text-[#757575]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-medium leading-[16px] text-[#757575]">
           <span>{`Кол-во: ${ordered} шт`}</span>
           {sku ? <span className="font-semibold text-black/60">{`SKU: ${sku}`}</span> : null}
         </div>
@@ -352,6 +358,8 @@ export function WarehousePickingPage(props: {
   const lastPointerDownAtRef = React.useRef<number>(0);
   const [toScanListRef] = useAutoAnimate<HTMLDivElement>({ duration: 220, easing: "ease-in-out" });
   const [readyListRef] = useAutoAnimate<HTMLDivElement>({ duration: 220, easing: "ease-in-out" });
+  const [ordersListRef] = useAutoAnimate<HTMLDivElement>({ duration: 220, easing: "ease-in-out" });
+  const queueOrders = Array.isArray(s.data?.items) ? s.data.items : [];
 
   const sessionActive = Boolean(s.selectedId !== null && s.detail?.picking?.is_active);
   const readOnly = s.mode === "problems";
@@ -399,6 +407,17 @@ export function WarehousePickingPage(props: {
     });
   }, [canFocusScan]);
 
+  const hasUserControlFocus = React.useCallback(() => {
+    const activeElement = document.activeElement;
+    if (!(activeElement instanceof HTMLElement) || activeElement === scanInputRef.current) return false;
+    return activeElement.matches("input:not([type='hidden']), textarea, select, button, a[href], [contenteditable='true'], [role='button']");
+  }, []);
+
+  const focusScanWhenIdle = React.useCallback(() => {
+    if (hasUserControlFocus()) return;
+    focusScanSoon();
+  }, [focusScanSoon, hasUserControlFocus]);
+
   React.useEffect(() => {
     if (!canFocusScan) return;
     if (s.scanError || s.finishError) focusScanSoon();
@@ -412,9 +431,9 @@ export function WarehousePickingPage(props: {
   React.useEffect(() => {
     if (!canFocusScan) return;
 
-    const onWindowFocus = () => focusScanSoon();
+    const onWindowFocus = () => focusScanWhenIdle();
     const onVisibility = () => {
-      if (document.visibilityState === "visible") focusScanSoon();
+      if (document.visibilityState === "visible") focusScanWhenIdle();
     };
 
     window.addEventListener("focus", onWindowFocus);
@@ -422,7 +441,7 @@ export function WarehousePickingPage(props: {
 
     const intervalId = window.setInterval(() => {
       if (!canFocusScan) return;
-      if (document.activeElement !== scanInputRef.current) focusScanSoon();
+      if (document.activeElement !== scanInputRef.current) focusScanWhenIdle();
     }, 1000);
 
     return () => {
@@ -430,7 +449,7 @@ export function WarehousePickingPage(props: {
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(intervalId);
     };
-  }, [canFocusScan, focusScanSoon]);
+  }, [canFocusScan, focusScanWhenIdle]);
 
   React.useEffect(() => {
     if (s.selectedId === null) return;
@@ -446,6 +465,20 @@ export function WarehousePickingPage(props: {
   const orderItems = s.detail?.order.order_items ?? [];
   const orderDataItems: any[] = Array.isArray(orderData?.items) ? orderData.items : [];
   const catalogSourceItems = React.useMemo(() => [...orderItems, ...orderDataItems], [orderDataItems, orderItems]);
+
+  const imageUrlByAssortmentId = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const it of catalogSourceItems) {
+      if (!it || typeof it !== "object") continue;
+      const msId = it.ms_assortment_id ? String(it.ms_assortment_id) : "";
+      if (!msId) continue;
+      const source = it as any;
+      const imageUrl = [source.main_image_mini_url, source.main_image_url, source.image_url]
+        .find((value) => typeof value === "string" && value.trim());
+      if (imageUrl && !map.has(msId)) map.set(msId, String(imageUrl).trim());
+    }
+    return map;
+  }, [catalogSourceItems]);
 
   const groupByAssortmentId = React.useMemo(() => {
     const map = new Map<string, { name?: string | null; path?: string | null }>();
@@ -513,7 +546,13 @@ export function WarehousePickingPage(props: {
     name: String(it.name || "Товар"),
     ordered_qty: Number(it.ordered_qty ?? 0),
     picked_qty: Number(it.picked_qty ?? 0),
-    main_image_mini_url: (it as any).main_image_mini_url ? String((it as any).main_image_mini_url) : null,
+    main_image_mini_url: (() => {
+      const source = it as any;
+      const msId = source.ms_assortment_id ? String(source.ms_assortment_id) : "";
+      const direct = [source.main_image_mini_url, source.main_image_url, source.image_url]
+        .find((value) => typeof value === "string" && value.trim());
+      return direct ? String(direct).trim() : msId ? imageUrlByAssortmentId.get(msId) ?? null : null;
+    })(),
     ms_assortment_id: (it as any).ms_assortment_id ? String((it as any).ms_assortment_id) : null,
     sku: (() => {
       const raw = (it as any).sku ? String((it as any).sku) : "";
@@ -580,8 +619,7 @@ export function WarehousePickingPage(props: {
 
   const totalPositions = itemsForUi.length;
   const positionsDone = scannedUi.length;
-  const collectedLabel =
-    totalPositions === 0 ? "—" : positionsDone >= totalPositions ? `Все ${totalPositions} позиций` : `${positionsDone} из ${totalPositions} позиций`;
+  const collectedLabel = totalPositions === 0 ? "—" : formatPositionCount(positionsDone);
 
   const cachedOrderNumber =
     s.selectedId !== null
@@ -631,19 +669,83 @@ export function WarehousePickingPage(props: {
   return (
     <div
       onPointerDownCapture={() => (lastPointerDownAtRef.current = Date.now())}
-      onPointerUpCapture={() => {
-        // After any click/tap, return focus to the scanner input (unless blocked by offline/update/modals).
+      onPointerUpCapture={(event) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest(".picking-order-search, input, textarea, select, button, a[href], [contenteditable='true'], [role='button']")) {
+          return;
+        }
         focusScanSoon();
       }}
       className="flex h-full min-h-0 flex-col bg-white"
     >
       {props.chromeTabs}
 
-      <div className="flex min-h-0 flex-1 flex-col text-black">
+      <div className="flex min-h-0 flex-1 text-black">
+        <aside className="picking-order-rail">
+          <div className="picking-order-rail-head">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[18px] font-semibold leading-6">Очередь заказов</h2>
+              <span className="rounded-full bg-[#F6F6F7] px-2 py-0.5 text-xs text-[#747479]">{queueOrders.length}</span>
+            </div>
+            <div className="picking-order-filters" aria-label="Статус заказа">
+              {[
+                ["TO_PICK", "К сборке"],
+                ["PICKING", "Собирается"],
+                ["PICKED", "Собрано"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={s.statusFilter === value}
+                  className={cn("picking-order-filter", s.statusFilter === value && "is-active")}
+                  onClick={() => s.setStatusFilter(value)}
+                  disabled={s.loading}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="picking-order-search">
+              <Search aria-hidden="true" />
+              <Input
+                value={s.q}
+                onChange={(event) => s.setQ(event.target.value)}
+                placeholder="Поиск заказа"
+                aria-label="Поиск заказа"
+              />
+            </label>
+          </div>
+
+          <div ref={ordersListRef} className="picking-order-list">
+            {queueOrders.map((order) => {
+              const reasonLabel = order.partial_reason_code
+                ? props.partialReasons.find((reason) => reason.code === order.partial_reason_code)?.label || order.partial_reason_code
+                : null;
+              return (
+                <OrderCard
+                  key={order.id}
+                  it={order}
+                  mode={s.mode}
+                  reasonLabel={reasonLabel}
+                  forcedUpdate={props.forcedUpdate}
+                  actionsDisabled={props.offline || props.forcedUpdate || s.loading}
+                  compact
+                  className={cn("picking-order-card", order.id === s.selectedId && "is-active")}
+                  onOpen={() => void s.openDetail(order.id)}
+                />
+              );
+            })}
+            {!s.loading && queueOrders.length === 0 ? (
+              <div className="px-3 py-8 text-center text-sm text-[#747479]">Заказов нет</div>
+            ) : null}
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 min-h-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <div>
-              <div className="text-[22px] font-bold leading-tight">{`Заказ ${orderNumber}`}</div>
+              <div className="text-[18px] font-semibold leading-6 text-[#1A1A18]">{`Заказ ${orderNumber}`}</div>
               {s.detailError ? <div className="text-xs text-destructive">{s.detailError}</div> : null}
               {props.offline ? (
                 <div className="text-xs text-destructive">
@@ -734,10 +836,10 @@ export function WarehousePickingPage(props: {
           </div>
         )}
 
-        <div className="grid gap-1.5 px-4 py-3">
+        <div className="picking-scan-area">
           <div className="flex items-center gap-3">
-            <div className="relative flex-1">
-              <ScanLine className="pointer-events-none absolute left-[12px] top-1/2 h-5 w-5 -translate-y-1/2 text-black/40" aria-hidden="true" />
+            <div className="picking-scan-input-wrap relative flex-1">
+              <ScanLine className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A1A18]" aria-hidden="true" />
               <Input
                 ref={scanInputRef}
                 value={s.scanCode}
@@ -750,7 +852,7 @@ export function WarehousePickingPage(props: {
                 }}
                 placeholder="Готово к сканированию"
                 disabled={readOnly || actionsDisabled || reviewRequired}
-                className="h-12 rounded-lg border-[#EDEDED] bg-white pl-10 text-base shadow-none placeholder:text-[#747479] focus-visible:ring-black"
+                className="picking-scan-input h-9 rounded-none border-0 bg-transparent pl-6 text-[14px] shadow-none placeholder:text-[#747479] focus-visible:ring-0"
                 autoFocus
                 onBlur={() => {
                   const sincePointerMs = Date.now() - lastPointerDownAtRef.current;
@@ -764,16 +866,15 @@ export function WarehousePickingPage(props: {
               onClick={() => void s.pickingScan(s.scanCode)}
               disabled={readOnly || actionsDisabled || reviewRequired || !s.scanCode.trim()}
               className={cn(
-                "h-12 rounded-lg px-6 text-base",
+                "h-8 rounded-md px-3 text-[13px]",
                 !s.scanCode.trim() || readOnly || props.offline || props.forcedUpdate || s.scanBusy
-                  ? "bg-black/10 text-black/40 hover:bg-black/10"
-                  : "bg-black text-white hover:bg-black/90"
+                  ? "hidden bg-black/10 text-black/40 hover:bg-black/10"
+                  : "bg-[#1A1A18] text-white hover:bg-black/90"
               )}
             >
               Пробить
             </Button>
           </div>
-          <div className="text-sm leading-4 text-black/50">Отсканируйте штрихкод товара или введите код товара вручную</div>
           {s.scanError ? <div className="text-sm text-destructive">{s.scanError}</div> : null}
           {s.pendingScan ? (
             <div className="text-xs text-black/50">
@@ -787,10 +888,10 @@ export function WarehousePickingPage(props: {
           ) : null}
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 p-4 max-lg:overflow-y-auto lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="flex min-h-0 flex-col">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 max-lg:overflow-y-auto lg:grid-cols-[minmax(0,1fr)_355px]">
+          <div className="flex min-h-0 flex-col px-3 pb-3">
             <div className="flex shrink-0 items-center gap-2 py-3">
-              <div className="text-[18px] font-semibold">К сканированию</div>
+              <div className="text-[16px] font-semibold text-[#1A1A18]">К сканированию</div>
               <div className="rounded-full justify-center px-1.5 py-0 bg-[#F8F8F8] text-sm text-[#757575] font-medium">
                 {notScanned.length}
               </div>
@@ -798,18 +899,18 @@ export function WarehousePickingPage(props: {
 
             <div className="min-h-0 flex-1 lg:overflow-y-auto">
               {s.detailBusy ? (
-                <div className="grid gap-2" ref={toScanListRef}>
+                <div key={`loading-${s.selectedId}`} className="picking-product-list" ref={toScanListRef}>
                   {Array.from({ length: 6 }).map((_, idx) => (
-                    <div key={`to-scan-sk-${idx}`} className="flex items-start gap-4 rounded-2xl border border-[#EDEDED] bg-white p-2">
-	                      <Skeleton className="mt-0.5 h-14 w-14 rounded-xl" />
-                      <div className="min-w-0 flex-1 space-y-3 py-1">
-                        <div className="flex items-start justify-between gap-3">
-                          <Skeleton className="h-6 w-56" />
-                          <Skeleton className="h-7 w-24 rounded-lg" />
+                    <div key={`to-scan-sk-${idx}`} className="flex min-h-12 items-center gap-3 border-b border-[#F4F4F4] py-1">
+	                      <Skeleton className="h-10 w-10 rounded-md" />
+	                      <div className="min-w-0 flex-1 space-y-1">
+	                        <div className="flex items-center justify-between gap-3">
+	                          <Skeleton className="h-4 w-40" />
+	                          <Skeleton className="h-5 w-20 rounded-md" />
                         </div>
-                        <div className="flex items-center gap-3">
-                          <Skeleton className="h-5 w-40" />
-                          <Skeleton className="h-4 w-16" />
+	                        <div className="flex items-center gap-3">
+	                          <Skeleton className="h-3 w-28" />
+	                          <Skeleton className="h-3 w-12" />
                         </div>
                       </div>
                     </div>
@@ -823,10 +924,10 @@ export function WarehousePickingPage(props: {
                   <div className="text-sm font-medium">В сборке не осталось товаров</div>
                 </div>
               ) : notScannedUi.length ? (
-                <div className="grid gap-2" ref={toScanListRef}>
+                <div key={`items-${s.selectedId}`} className="picking-product-list" ref={toScanListRef}>
                   {notScannedUi.map((it) => (
                     <PickItemCard
-                      key={it.id}
+                      key={`${s.selectedId}:${it.id}`}
                       it={it}
                       highlight={s.highlightItemId === it.id}
                       showRemaining={
@@ -846,20 +947,22 @@ export function WarehousePickingPage(props: {
             </div>
           </div>
 
-          <Card className="flex min-h-0 flex-col rounded-[16px] border border-[#EDEDED] shadow-none">
+          <Card className="picking-ready-panel flex min-h-0 min-w-0 flex-col !rounded-none !border-0 !border-l !border-[#EDEDED] !shadow-none">
             <CardContent className="min-h-0 flex-1 p-0 lg:overflow-y-auto">
               {orderData && (
+                <div className="hidden max-lg:block">
                 <OrderPaymentDetails
                   payments={orderData.payments}
                   items={previewSource}
                   deliveryPrice={orderData.delivery?.price}
                   orderTotal={orderData.total}
                 />
+                </div>
               )}
-              <CardHeader className="p-4 pb-2">
-                <CardTitle>Готово к отправке</CardTitle>
+              <CardHeader className="p-3 pb-2">
+                <CardTitle className="text-[15px] font-semibold leading-[18px] text-[#1A1A18]">Готово к отправке</CardTitle>
               </CardHeader>
-              <div className="flex w-full flex-col gap-0" ref={readyListRef}>
+              <div key={`ready-${s.selectedId}`} className="flex w-full flex-col gap-0" ref={readyListRef}>
                 {s.detailBusy ? (
                   Array.from({ length: 5 }).map((_, idx) => (
                     <div key={`ready-sk-${idx}`} className="flex w-full items-start gap-3 border-b border-[#EDEDED] px-4 py-3 bg-white">
@@ -873,21 +976,25 @@ export function WarehousePickingPage(props: {
                 ) : itemsForUi.length > 0 && scannedUi.length === 0 ? (
                   <NoScansEmptyState />
                 ) : (
-                  scannedUi.map((it) => <ReadyItemRow key={it.id} it={it} highlight={s.highlightItemId === it.id} />)
+                  scannedUi.map((it) => <ReadyItemRow key={`${s.selectedId}:${it.id}`} it={it} highlight={s.highlightItemId === it.id} />)
                 )}
               </div>
             </CardContent>
             <div className="shrink-0">
-              <div className="grid gap-2 p-3 text-[16px] border-t border-[#EDEDED]">
+              <div className="grid gap-2 border-t border-[#F4F4F4] p-3 text-[13px] leading-4">
                 <div className="flex items-center justify-between">
                   <div className="text-black/50">Собрано:</div>
                   <div className="font-semibold">{collectedLabel}</div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <div className="text-black/50">Сумма собранных товаров</div>
-                  <div className="font-semibold">
-                    {readySum === null ? "—" : `${formatSum(readySum)} сум`}
-                    {complete && totalSum !== null ? <span className="ml-2 text-xs font-medium text-black/40">{`из ${formatSum(totalSum)} сум`}</span> : null}
+                  <div className="text-black/50">Осталось:</div>
+                  <div className="font-semibold">{formatPositionCount(Math.max(0, totalPositions - positionsDone))}</div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="text-black/50">Сумма товаров:</div>
+                  <div className="text-right font-semibold tabular-nums">
+                    {totalSum === null ? "—" : `${formatSum(totalSum)} сум`}
+                    {readySum !== null ? <span className="block text-[10px] font-medium leading-3 text-black/40">Собрано: {formatSum(readySum)} сум</span> : null}
                   </div>
                 </div>
               </div>
@@ -904,6 +1011,7 @@ export function WarehousePickingPage(props: {
               {s.finishError ? <div className="mt-2 text-sm text-destructive">{s.finishError}</div> : null}
             </div>
           </Card>
+        </div>
         </div>
       </div>
 

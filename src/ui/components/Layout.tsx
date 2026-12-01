@@ -3,7 +3,6 @@ import { AppLayout } from "./AppLayout";
 import { AppSidebar } from "./Layout/app-sidebar";
 import type { ConnectionState } from "./TitleBar";
 import type { PrinterStatus, UpdateState } from "../types";
-import { SidebarProvider } from "@/components/ui/sidebar";
 import { TitleBarActivityProvider, type TitleBarActivityState } from "./titlebar-activity";
 
 type LayoutProps = {
@@ -45,39 +44,37 @@ export function Layout({
   }, []);
 
   return (
-    <SidebarProvider>
-      <AppLayout
-        connectionState={connectionState}
-        activityState={activityState}
-        appVersion={status?.appVersion}
-        update={update}
-        forcedUpdate={forcedUpdate}
-        onStartUpdate={
-          onStartUpdate
-            ? () => {
-                void onStartUpdate();
-              }
-            : undefined
-        }
-        onMinimize={onMinimize}
-        onToggleMaximize={onToggleMaximize}
-        onClose={onClose}
-        sidebar={
-          showSidebar ? (
-            <AppSidebar
-              warehouseName={status?.warehouse?.name ?? null}
-              warehousePhone={status?.warehouseAuth?.phone ?? null}
-              showCouriers={courierAdmin}
-              onLogout={handleLogout}
-            />
-          ) : undefined
-        }
-      >
-        <TitleBarActivityProvider value={{ activity: activityState, setActivity: setActivityState }}>
-          {children}
-        </TitleBarActivityProvider>
-      </AppLayout>
-    </SidebarProvider>
+    <AppLayout
+      connectionState={connectionState}
+      activityState={activityState}
+      appVersion={status?.appVersion}
+      update={update}
+      forcedUpdate={forcedUpdate}
+      onStartUpdate={
+        onStartUpdate
+          ? () => {
+              void onStartUpdate();
+            }
+          : undefined
+      }
+      onMinimize={onMinimize}
+      onToggleMaximize={onToggleMaximize}
+      onClose={onClose}
+      sidebar={
+        showSidebar ? (
+          <AppSidebar
+            warehouseName={status?.warehouse?.name ?? null}
+            warehousePhone={status?.warehouseAuth?.phone ?? null}
+            showCouriers={courierAdmin}
+            onLogout={handleLogout}
+          />
+        ) : undefined
+      }
+    >
+      <TitleBarActivityProvider value={{ activity: activityState, setActivity: setActivityState }}>
+        {children}
+      </TitleBarActivityProvider>
+    </AppLayout>
   );
 }
 

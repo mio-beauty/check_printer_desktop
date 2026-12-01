@@ -96,20 +96,23 @@ export function WarehousePickingTabs(props: {
         }}
       >
         <div className="flex items-center py-1">
-          <div className="flex items-center gap-1 px-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 text-[#0B0B0B] hover:bg-secondary/80"
-              onClick={goBackScreen}
-              aria-label="Назад"
-              disabled={props.tabValue === "queue"}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-          </div>
+          {props.tabValue !== "queue" ? (
+            <>
+              <div className="flex items-center gap-1 px-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 text-[#0B0B0B] hover:bg-secondary/80"
+                  onClick={goBackScreen}
+                  aria-label="Назад"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </Button>
+              </div>
 
-          <div className="h-8 w-px bg-[#EDEDED]" />
+              <div className="h-8 w-px bg-[#EDEDED]" />
+            </>
+          ) : null}
 
           <div ref={scrollRef} className="flex flex-1 items-center overflow-x-auto text-black">
             <TabsList className="h-10 w-max min-w-full gap-[2px] rounded-none bg-transparent p-0">

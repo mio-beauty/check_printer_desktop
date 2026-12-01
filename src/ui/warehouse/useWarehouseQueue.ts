@@ -31,7 +31,7 @@ export function useWarehouseQueue(opts: {
   const [loginBusy, setLoginBusy] = React.useState(false);
   const [loginError, setLoginError] = React.useState<string | null>(null);
 
-  const [statusFilter, setStatusFilter] = React.useState<string>("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("TO_PICK");
   const [q, setQ] = React.useState("");
   const qDebounced = useDebouncedValue(q, 350);
   const [limit] = React.useState(20);
@@ -215,12 +215,6 @@ export function useWarehouseQueue(opts: {
 
           if (!json?.picking) return { ...prev, ...json };
 
-          const shouldKeepPresignedUrl = (prevUrl: unknown, nextUrl: unknown) => {
-            const prevBase = stripQuery(prevUrl);
-            const nextBase = stripQuery(nextUrl);
-            return Boolean(prevBase && nextBase && prevBase === nextBase);
-          };
-
           const prevItems = prev.picking?.pick_items ?? prev.picking?.items ?? null;
           const nextItems = json.picking?.pick_items ?? json.picking?.items ?? null;
           if (!Array.isArray(prevItems) || !Array.isArray(nextItems)) return json;
@@ -232,8 +226,8 @@ export function useWarehouseQueue(opts: {
 
             const prevUrl = (prevIt as any).main_image_mini_url;
             const nextUrl = (nextIt as any).main_image_mini_url;
-            const keepUrl = shouldKeepPresignedUrl(prevUrl, nextUrl);
-            const finalUrl = keepUrl ? prevUrl : nextUrl;
+            // Refresh signed image URLs even when the underlying object path stays the same.
+            const finalUrl = typeof nextUrl === "string" && nextUrl.trim() ? nextUrl : prevUrl;
 
             const same =
               (prevIt as any).picked_qty === (nextIt as any).picked_qty &&
