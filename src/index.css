@@ -166,12 +166,13 @@
     position: relative;
     z-index: 40;
     display: flex;
-    min-height: 60px;
+    height: 70px;
+    min-height: 70px;
     align-items: center;
-    gap: 24px;
-    border-bottom: 1px solid #ededed;
+    gap: 0;
+    border-bottom: 1px solid #EBEAE8;
     background: #fff;
-    padding: 0 20px;
+    padding: 0 24px;
   }
 
   .app-navigation-brand {
@@ -195,6 +196,7 @@
   .app-navigation-mark svg {
     width: 28px;
     height: 28px;
+    filter: brightness(0.1);
   }
 
   .app-navigation-wordmark {
@@ -216,31 +218,78 @@
   .app-navigation-links {
     display: flex;
     min-width: 0;
-    height: 60px;
-    align-items: stretch;
-    gap: 4px;
+    height: 70px;
+    align-items: center;
+    gap: 0;
     margin-left: auto;
   }
 
   .app-navigation-link {
     position: relative;
-    display: inline-flex;
+    display: flex;
+    height: 70px;
+    flex: 0 0 auto;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    border-radius: 8px;
-    padding: 0 16px;
-    color: #747479;
+    gap: 4px;
+    border-radius: 0;
+    padding: 8px 24px 7px;
+    color: #757575;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
+    line-height: 18px;
+    white-space: nowrap;
     text-decoration: none;
-    transition: color 180ms ease;
+    transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .app-navigation-link svg {
-    width: 18px;
-    height: 18px;
-    stroke-width: 1.8;
+  .app-navigation-link:nth-child(1) {
+    width: 122px;
+  }
+
+  .app-navigation-link:nth-child(2) {
+    width: 139px;
+  }
+
+  .app-navigation-link:nth-child(3) {
+    width: 147px;
+    border-left: 1px solid #EBEAE8;
+  }
+
+  .app-navigation-icon {
+    position: relative;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    place-items: center;
+  }
+
+  .app-navigation-icon img {
+    display: block;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  .app-navigation-count {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    display: grid;
+    min-width: 16px;
+    height: 16px;
+    place-items: center;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #ee4e59;
+    padding: 0 3px;
+    color: #fff;
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
   }
 
   .app-navigation-link:hover {
@@ -249,17 +298,17 @@
 
   .app-navigation-link::after {
     position: absolute;
-    right: 12px;
+    right: 24px;
     bottom: 0;
-    left: 12px;
+    left: 24px;
     height: 2px;
     border-radius: 2px 2px 0 0;
     background: #131314;
     content: "";
     opacity: 0;
-    transform: scaleX(0.42);
+    transform: scaleX(0.64);
     transform-origin: center;
-    transition: opacity 180ms ease, transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .app-navigation-link:hover::after {
@@ -274,66 +323,6 @@
   .app-navigation-link.is-active::after {
     opacity: 1;
     transform: scaleX(1);
-  }
-
-  .app-navigation-account {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 16px;
-    margin-left: 0;
-  }
-
-  .app-navigation-account-copy {
-    display: grid;
-    gap: 2px;
-    max-width: 190px;
-    color: #747479;
-    font-size: 12px;
-    line-height: 1.2;
-    text-align: right;
-  }
-
-  .app-navigation-account-copy span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .app-navigation-account-copy span:first-child {
-    color: #131314;
-    font-weight: 500;
-  }
-
-  .app-navigation-logout {
-    display: inline-flex;
-    height: 36px;
-    align-items: center;
-    gap: 7px;
-    border: 1px solid #ededed;
-    border-radius: 8px;
-    background: #fff;
-    padding: 0 11px;
-    color: #525257;
-    font: inherit;
-    font-size: 13px;
-    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
-  }
-
-  .app-navigation-logout:hover:not(:disabled) {
-    border-color: #dedee0;
-    background: #f8f8f8;
-    color: #131314;
-  }
-
-  .app-navigation-logout:disabled {
-    cursor: wait;
-    opacity: 0.6;
-  }
-
-  .app-navigation-logout svg {
-    width: 15px;
-    height: 15px;
   }
 
   .picking-order-rail {
@@ -480,14 +469,12 @@
 
 @media (max-width: 760px) {
   .app-navigation {
-    min-height: 54px;
-    gap: 12px;
     padding: 0 12px;
   }
 
   .app-navigation-links {
-    height: 54px;
-    flex: 1 1 auto;
+    height: 70px;
+    flex: 0 1 auto;
     margin-left: 0;
     overflow-x: auto;
     scrollbar-width: none;
@@ -498,25 +485,11 @@
   }
 
   .app-navigation-link {
-    gap: 6px;
-    padding: 0 10px;
+    width: auto !important;
+    min-width: 78px;
+    padding-right: 12px;
+    padding-left: 12px;
     font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .app-navigation-account-copy,
-  .app-navigation-logout span {
-    display: none;
-  }
-
-  .app-navigation-account {
-    gap: 0;
-  }
-
-  .app-navigation-logout {
-    width: 36px;
-    justify-content: center;
-    padding: 0;
   }
 }
 
@@ -529,7 +502,6 @@
 @media (prefers-reduced-motion: reduce) {
   .app-navigation-link,
   .app-navigation-link::after,
-  .app-navigation-logout,
   .picking-order-card,
   .warehouse-queue-card,
   .warehouse-status-filter,

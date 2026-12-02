@@ -3,7 +3,7 @@ import { AppLayout } from "./AppLayout";
 import { AppSidebar } from "./Layout/app-sidebar";
 import type { ConnectionState } from "./TitleBar";
 import type { PrinterStatus, UpdateState } from "../types";
-import { TitleBarActivityProvider, type TitleBarActivityState } from "./titlebar-activity";
+import { TitleBarActivityProvider, WarehouseLogoutProvider, type TitleBarActivityState } from "./titlebar-activity";
 
 type LayoutProps = {
   connectionState: ConnectionState;
@@ -15,7 +15,6 @@ type LayoutProps = {
   update?: UpdateState;
   onStartUpdate?: () => Promise<void>;
   showSidebar?: boolean;
-  courierAdmin?: boolean;
   children: React.ReactNode;
 };
 
@@ -29,7 +28,6 @@ export function Layout({
   update,
   onStartUpdate,
   showSidebar = true,
-  courierAdmin = false,
   children,
 }: LayoutProps) {
   void forcedUpdate;
@@ -63,17 +61,16 @@ export function Layout({
       sidebar={
         showSidebar ? (
           <AppSidebar
-            warehouseName={status?.warehouse?.name ?? null}
-            warehousePhone={status?.warehouseAuth?.phone ?? null}
-            showCouriers={courierAdmin}
-            onLogout={handleLogout}
+            returnedProductCount={null}
           />
         ) : undefined
       }
     >
-      <TitleBarActivityProvider value={{ activity: activityState, setActivity: setActivityState }}>
-        {children}
-      </TitleBarActivityProvider>
+      <WarehouseLogoutProvider logout={handleLogout}>
+        <TitleBarActivityProvider value={{ activity: activityState, setActivity: setActivityState }}>
+          {children}
+        </TitleBarActivityProvider>
+      </WarehouseLogoutProvider>
     </AppLayout>
   );
 }

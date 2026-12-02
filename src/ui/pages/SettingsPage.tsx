@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -9,7 +10,8 @@ import { PrinterIcon } from "@/components/icons";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../components/ui/collapsible";
 import type { PrinterStatus, Settings, LogEntry, UpdateState } from "../types";
 import { playErrorSound, resolveEffectiveErrorSound, usePreparedErrorSound, useWarehouseErrorSounds } from "../useErrorSounds";
-import { Settings2, ChevronDown, ChevronRight } from "lucide-react";
+import { Settings2, ChevronDown, ChevronRight, LogOut, UsersRound } from "lucide-react";
+import { useWarehouseLogout } from "../components/titlebar-activity";
 
 export function SettingsPage(props: {
   status: PrinterStatus | null;
@@ -23,7 +25,10 @@ export function SettingsPage(props: {
   onCheckUpdates: () => Promise<void>;
   onStartUpdate: () => Promise<void>;
   onSaveSettings: () => Promise<void>;
+  courierAdmin?: boolean;
 }) {
+  const { logout } = useWarehouseLogout();
+  const [loggingOut, setLoggingOut] = React.useState(false);
   const [activationCode, setActivationCode] = React.useState("");
   const [activationBusy, setActivationBusy] = React.useState(false);
   const activationInFlightRef = React.useRef(false);
@@ -168,6 +173,18 @@ export function SettingsPage(props: {
   }, [refreshUsbPrinters]);
 
   const canTestUsbPrint = !props.forcedUpdate && Boolean(props.settings?.printer?.usbPrinterName);
+  const accountName = props.status?.warehouse?.name || props.settings?.warehouse?.name || "—";
+  const accountPhone = props.status?.warehouseAuth?.phone || props.settings?.warehouseAuth?.phone || "—";
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <div className="p-0 lg:p-0 h-full">
@@ -200,6 +217,24 @@ export function SettingsPage(props: {
 
             </button>
 
+            {props.courierAdmin ? (
+              <Link
+                to="/status/accounts"
+                className="relative flex w-full items-start text-left text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <div className="flex p-4 pr-2 items-start">
+                  <UsersRound className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 py-4 w-full">
+                  <div className="truncate text-[16px] font-medium leading-[20px]">Управление аккаунтами</div>
+                  <div className="mt-0.5 text-[14px] leading-[16px] text-muted-foreground">Аккаунты курьеров</div>
+                </div>
+                <div className="flex h-full p-4">
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </div>
+              </Link>
+            ) : null}
+
             <div className="px-3 pt-4">
               {/* <Button variant="outline" className="w-full justify-between" onClick={props.onCheckUpdates} disabled={props.forcedUpdate}>
                 Проверить обновления
@@ -214,6 +249,34 @@ export function SettingsPage(props: {
         </aside>
 
         <section className="min-w-0 min-h-0 bg-card">
+          <div className="border-b px-6 py-5">
+            <div className="mb-4">
+              <h2 className="text-[18px] font-semibold leading-6">Аккаунт</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Текущий аккаунт</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-white px-4 py-3">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-8">
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">Номер телефона</span>
+                  <span className="truncate text-sm font-medium text-foreground">{accountPhone}</span>
+                </div>
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">Аккаунт / склад</span>
+                  <span className="truncate text-sm font-medium text-foreground">{accountName}</span>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 gap-2 text-muted-foreground transition-colors duration-150 hover:border-[#E4BFC1] hover:bg-[#FFF7F7] hover:text-[#C53B45] active:scale-[0.98]"
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                {loggingOut ? "Выходим…" : "Выйти из аккаунта"}
+              </Button>
+            </div>
+          </div>
           <div className="flex items-start justify-between gap-6 p-4">
             <div className="min-w-0">
               <h2 className="text-[20px] leading-[120%] font-semibold">Настройки принтера</h2>

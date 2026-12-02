@@ -1,42 +1,24 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LogOut, PackageCheck, Settings, Truck } from "lucide-react";
 import mioBeautyLogo from "../../../../electron/assets/mio-beauty.png";
 import { cn } from "@/lib/utils";
 import { BoxCheckIcon } from "@/components/icons";
+import ordersIcon from "@/assets/icons/navigation/Orders bold.svg";
+import returnsIcon from "@/assets/icons/navigation/ic_close_filled.svg";
+import settingsIcon from "@/assets/icons/navigation/ic_settings_02.svg";
 
 type AppSidebarProps = {
-  warehouseName?: string | null;
-  warehousePhone?: string | null;
-  showCouriers?: boolean;
-  onLogout: () => Promise<void>;
+  returnedProductCount?: number | null;
 };
 
 const navigation = [
-  { name: "Заказы", url: "/warehouse", icon: PackageCheck },
-  { name: "Настройки", url: "/status", icon: Settings },
-  { name: "Курьеры", url: "/couriers", icon: Truck, adminOnly: true },
+  { name: "Заказы", url: "/warehouse", icon: ordersIcon },
+  { name: "Возвраты", url: "/returns", icon: returnsIcon },
+  { name: "Настройки", url: "/status", icon: settingsIcon },
 ];
 
-export function AppSidebar({
-  warehouseName,
-  warehousePhone,
-  showCouriers = false,
-  onLogout,
-}: AppSidebarProps) {
+export function AppSidebar({ returnedProductCount }: AppSidebarProps) {
   const { pathname } = useLocation();
-  const [loggingOut, setLoggingOut] = React.useState(false);
-  const items = navigation.filter((item) => !item.adminOnly || showCouriers);
-
-  const logout = async () => {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      await onLogout();
-    } finally {
-      setLoggingOut(false);
-    }
-  };
 
   return (
     <header className="app-navigation">
@@ -49,8 +31,10 @@ export function AppSidebar({
       </Link>
 
       <nav className="app-navigation-links" aria-label="Основная навигация">
-        {items.map(({ name, url, icon: Icon }) => {
-          const active = pathname === url || (url === "/warehouse" && pathname.startsWith("/warehouse/"));
+        {navigation.map(({ name, url, icon: Icon }) => {
+          const active = pathname === url
+            || (url === "/warehouse" && pathname.startsWith("/warehouse/"))
+            || (url === "/status" && (pathname.startsWith("/status/") || pathname === "/couriers"));
           return (
             <Link
               key={url}
@@ -58,23 +42,22 @@ export function AppSidebar({
               aria-current={active ? "page" : undefined}
               className={cn("app-navigation-link", active && "is-active")}
             >
-              <Icon aria-hidden="true" />
+              <span className="app-navigation-icon">
+                <img src={Icon} alt="" aria-hidden="true" />
+                {url === "/returns" && typeof returnedProductCount === "number" ? (
+                  <span className="app-navigation-count" aria-label={
+                    `${returnedProductCount} ta qaytgan tovar`
+                  }>
+                    {returnedProductCount > 99 ? "99+" : returnedProductCount}
+                  </span>
+                ) : null}
+              </span>
               <span>{name}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="app-navigation-account">
-        <div className="app-navigation-account-copy">
-          <span>{warehousePhone || "Гость склада"}</span>
-          <span>{warehouseName || "Склад"}</span>
-        </div>
-        <button type="button" className="app-navigation-logout" onClick={() => void logout()} disabled={loggingOut} aria-label="Выйти">
-          <LogOut aria-hidden="true" />
-          <span>{loggingOut ? "Выходим…" : "Выйти"}</span>
-        </button>
-      </div>
     </header>
   );
 }

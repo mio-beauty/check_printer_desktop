@@ -1,5 +1,6 @@
 import React from "react";
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { ChevronRight, CircleX } from "lucide-react";
 import { ConnectionState } from "../components/TitleBar";
 import { Layout } from "../components/Layout";
 import { WarehousePage } from "../pages/WarehousePage";
@@ -112,7 +113,6 @@ export function AppRoutes(props: AppRoutesProps) {
                 forcedUpdate={props.forcedUpdate}
                 update={props.update}
                 onStartUpdate={props.onStartUpdate}
-                courierAdmin={props.courierAccess === "allowed"}
               >
                 <Outlet />
               </Layout>
@@ -137,7 +137,27 @@ export function AppRoutes(props: AppRoutesProps) {
                   onCheckUpdates={props.onCheckUpdates}
                   onStartUpdate={props.onStartUpdate}
                   onSaveSettings={props.onSaveSettings}
+                  courierAdmin={props.courierAccess === "allowed"}
                 />
+              }
+            />
+            <Route
+              path="status/accounts"
+              element={
+                <CourierAdminGuard access={props.courierAccess} onRetry={props.onCheckCourierAccess}>
+                  <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground" role="status">Загружаем управление аккаунтами…</div>}>
+                    <div className="flex h-full min-h-0 flex-col">
+                      <div className="flex shrink-0 items-center gap-2 border-b px-6 py-3 text-sm">
+                        <Link to="/status" className="text-muted-foreground transition-colors hover:text-foreground">Настройки</Link>
+                        <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <span className="font-medium">Управление аккаунтами</span>
+                      </div>
+                      <div className="min-h-0 flex-1">
+                        <CouriersPage />
+                      </div>
+                    </div>
+                  </React.Suspense>
+                </CourierAdminGuard>
               }
             />
             <Route
@@ -152,16 +172,8 @@ export function AppRoutes(props: AppRoutesProps) {
                 />
               }
             />
-            <Route
-              path="couriers"
-              element={
-                <CourierAdminGuard access={props.courierAccess} onRetry={props.onCheckCourierAccess}>
-                  <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground" role="status">Загружаем страницу курьеров…</div>}>
-                    <CouriersPage />
-                  </React.Suspense>
-                </CourierAdminGuard>
-              }
-            />
+            <Route path="couriers" element={<Navigate to="/status/accounts" replace />} />
+            <Route path="returns" element={<ReturnsPage />} />
             <Route path="*" element={<Navigate to={defaultAuthedPath} replace />} />
           </Route>
         </Route>
@@ -169,6 +181,22 @@ export function AppRoutes(props: AppRoutesProps) {
         </Route>
       </Routes>
     </HashRouter>
+  );
+}
+
+function ReturnsPage() {
+  return (
+    <section className="flex h-full min-h-0 flex-col">
+      <header className="flex min-h-[72px] shrink-0 items-center border-b px-6">
+        <h1 className="text-xl font-semibold tracking-tight">Возвраты</h1>
+      </header>
+      <div className="grid flex-1 place-items-center p-6 text-center">
+        <div className="grid justify-items-center gap-3 text-muted-foreground">
+          <CircleX className="size-8" aria-hidden="true" />
+          <p className="max-w-sm text-sm">Данные о возвращённых товарах пока не поступают в приложение.</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
