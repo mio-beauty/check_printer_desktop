@@ -382,12 +382,12 @@ export function WarehousePickingPage(props: {
     receiptStale
       ? { label: "Чек устарел", className: "border-orange-200 bg-orange-50 text-orange-700" }
       : printStatus === "printed"
-      ? { label: "Напечатан", className: "border-emerald-200 bg-emerald-50 text-emerald-700" }
-      : printStatus === "print_failed"
-        ? { label: "Ошибка печати", className: "border-red-200 bg-red-50 text-red-700" }
-        : printStatus === "not_printed"
-          ? { label: "Не напечатан", className: "border-orange-200 bg-orange-50 text-orange-700" }
-          : null;
+        ? { label: "Напечатан", className: "border-emerald-200 bg-emerald-50 text-emerald-700" }
+        : printStatus === "print_failed"
+          ? { label: "Ошибка печати", className: "border-red-200 bg-red-50 text-red-700" }
+          : printStatus === "not_printed"
+            ? { label: "Не напечатан", className: "border-orange-200 bg-orange-50 text-orange-700" }
+            : null;
 
   const canFocusScan =
     s.selectedId !== null &&
@@ -742,276 +742,276 @@ export function WarehousePickingPage(props: {
         </aside>
 
         <div className="flex min-w-0 min-h-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center justify-between p-4">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="text-[18px] font-semibold leading-6 text-[#1A1A18]">{`Заказ ${orderNumber}`}</div>
-              {s.detailError ? <div className="text-xs text-destructive">{s.detailError}</div> : null}
-              {props.offline ? (
-                <div className="text-xs text-destructive">
-                  Оффлайн{props.offlineReason ? `: ${props.offlineReason}` : ""}. Сканирование и завершение сборки заблокированы.
+          <div className="flex flex-wrap items-center justify-between p-4">
+            <div className="flex items-center gap-3">
+              <div>
+                <div className="text-[18px] font-semibold leading-6 text-[#1A1A18]">{`Заказ ${orderNumber}`}</div>
+                {s.detailError ? <div className="text-xs text-destructive">{s.detailError}</div> : null}
+                {props.offline ? (
+                  <div className="text-xs text-destructive">
+                    Оффлайн{props.offlineReason ? `: ${props.offlineReason}` : ""}. Сканирование и завершение сборки заблокированы.
+                  </div>
+                ) : props.forcedUpdate ? (
+                  <div className="text-xs text-destructive">Требуется обновление. Сканирование и завершение сборки заблокированы.</div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+
+
+              <div className="flex items-center gap-2 text-sm text-black/70">
+                <span>{`Прогресс: ${Math.round(overallPct)}%`}</span>
+                <ProgressRing value={overallPct} className="h-6 w-6" />
+              </div>
+
+              {printUi ? (
+                <div
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-sm font-semibold",
+                    printUi.className,
+                  )}
+                  title={printError || undefined}
+                >
+                  <span>{printUi.label}</span>
                 </div>
-              ) : props.forcedUpdate ? (
-                <div className="text-xs text-destructive">Требуется обновление. Сканирование и завершение сборки заблокированы.</div>
+              ) : (
+                <div className="inline-flex items-center gap-2 rounded-lg  bg-black/5 px-3 py-1">
+                  <Skeleton className="h-5 w-16" />
+                </div>
+              )}
+
+              {printStatus === "print_failed" || receiptStale ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void s.printRetry?.()}
+                  disabled={actionsDisabled || s.printRetryBusy || reviewRequired}
+                  className="h-9 gap-2 border-[#EDEDED] bg-white text-black hover:bg-black/5"
+                >
+                  <RotateCw className={cn("h-4 w-4", s.printRetryBusy ? "animate-spin" : "")} aria-hidden="true" />
+                  {receiptStale ? "Перепечатать чек" : "Повторить"}
+                </Button>
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-
-
-            <div className="flex items-center gap-2 text-sm text-black/70">
-              <span>{`Прогресс: ${Math.round(overallPct)}%`}</span>
-              <ProgressRing value={overallPct} className="h-6 w-6" />
+          {updatedAt && msUpdate && (reviewRequired || statusReviewRequired || receiptPending) && (
+            <div className="mx-4 mb-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
+              <p className="font-semibold">Обновлён в МойСкладе · {updatedAt}</p>
+              <p className="text-muted-foreground">{msUpdate.fields.join(", ")}</p>
+              {statusReviewRequired && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p>{typeof orderStatus === "string" && orderStatus
+                    ? "Новый статус в МойСкладе — " + orderStatus
+                    : "Проверьте новый статус в МойСкладе."}</p>
+                  <Button type="button" size="sm" variant="outline" disabled={actionsDisabled}
+                    onClick={() => void s.confirmPickingUpdate(true)}>
+                    Статус проверен
+                  </Button>
+                </div>
+              )}
+              {receiptPending && <p className="mt-2">Актуальный чек ещё не напечатан.</p>}
+              {reviewRequired && (
+                <div className="mt-2 space-y-2">
+                  <p>{orderIsEmpty
+                    ? "В МойСкладе удалены все позиции. Уберите отсканированные товары из заказа."
+                    : sessionActive
+                      ? "Сверьте отсканированные товары с новым составом и уберите лишние единицы."
+                      : "Состав изменился после завершения сборки. Сверьте и отсканируйте заказ заново."}</p>
+                  {Boolean(msUpdate.picking_changes?.length) && (
+                    <ul className="max-h-32 space-y-1 overflow-auto">
+                      {msUpdate.picking_changes?.map((item, index) => (
+                        <li key={index}>{item.name}: {item.before} → {item.after}, отсканировано {item.picked}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <Button type="button" size="sm" variant="outline" disabled={actionsDisabled || readOnly}
+                    onClick={() => void s.confirmPickingUpdate()}>
+                    {orderIsEmpty ? "Подтвердить пустой состав" : sessionActive ? "Состав сверён, применить" : "Начать повторную сборку"}
+                  </Button>
+                </div>
+              )}
             </div>
+          )}
 
-            {printUi ? (
-              <div
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-sm font-semibold",
-                  printUi.className,
-                )}
-                title={printError || undefined}
-              >
-                <span>{printUi.label}</span>
+          <div className="picking-scan-area">
+            <div className="flex items-center gap-3">
+              <div className="picking-scan-input-wrap relative flex-1">
+                <ScanLine className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A1A18]" aria-hidden="true" />
+                <Input
+                  ref={scanInputRef}
+                  value={s.scanCode}
+                  onChange={(e) => s.setScanCode(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === "Tab") {
+                      e.preventDefault();
+                      void s.pickingScan(s.scanCode);
+                    }
+                  }}
+                  placeholder="Готово к сканированию"
+                  disabled={readOnly || actionsDisabled || reviewRequired}
+                  className="picking-scan-input h-9 rounded-none border-0 bg-transparent pl-6 text-[14px] shadow-none placeholder:text-[#747479] focus-visible:ring-0"
+                  autoFocus
+                  onBlur={() => {
+                    const sincePointerMs = Date.now() - lastPointerDownAtRef.current;
+                    if (sincePointerMs >= 350) focusScanSoon();
+                  }}
+                />
               </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 rounded-lg  bg-black/5 px-3 py-1">
-                <Skeleton className="h-5 w-16" />
-              </div>
-            )}
 
-            {printStatus === "print_failed" || receiptStale ? (
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void s.printRetry?.()}
-                disabled={actionsDisabled || s.printRetryBusy || reviewRequired}
-                className="h-9 gap-2 border-[#EDEDED] bg-white text-black hover:bg-black/5"
+                onClick={() => void s.pickingScan(s.scanCode)}
+                disabled={readOnly || actionsDisabled || reviewRequired || !s.scanCode.trim()}
+                className={cn(
+                  "h-8 rounded-md px-3 text-[13px]",
+                  !s.scanCode.trim() || readOnly || props.offline || props.forcedUpdate || s.scanBusy
+                    ? "hidden bg-black/10 text-black/40 hover:bg-black/10"
+                    : "bg-[#1A1A18] text-white hover:bg-black/90"
+                )}
               >
-                <RotateCw className={cn("h-4 w-4", s.printRetryBusy ? "animate-spin" : "")} aria-hidden="true" />
-                {receiptStale ? "Перепечатать чек" : "Повторить"}
+                Пробить
               </Button>
+            </div>
+            {s.scanError ? <div className="text-sm text-destructive">{s.scanError}</div> : null}
+            {s.pendingScan ? (
+              <div className="text-xs text-black/50">
+                Отправка: <span className="font-mono">{s.pendingScan.code}</span>
+              </div>
+            ) : null}
+            {s.lastScan ? (
+              <div className="text-xs text-black/50">
+                Последний скан: <span className="font-mono">{s.lastScan.code}</span>
+              </div>
             ) : null}
           </div>
-        </div>
 
-        {updatedAt && msUpdate && (reviewRequired || statusReviewRequired || receiptPending) && (
-          <div className="mx-4 mb-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
-            <p className="font-semibold">Обновлён в МойСкладе · {updatedAt}</p>
-            <p className="text-muted-foreground">{msUpdate.fields.join(", ")}</p>
-            {statusReviewRequired && (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <p>{typeof orderStatus === "string" && orderStatus
-                  ? "Новый статус в МойСкладе — " + orderStatus
-                  : "Проверьте новый статус в МойСкладе."}</p>
-                <Button type="button" size="sm" variant="outline" disabled={actionsDisabled}
-                  onClick={() => void s.confirmPickingUpdate(true)}>
-                  Статус проверен
-                </Button>
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 max-lg:overflow-y-auto lg:grid-cols-[minmax(0,1fr)_355px]">
+            <div className="flex min-h-0 flex-col px-3 pb-3">
+              <div className="flex shrink-0 items-center gap-2 py-3">
+                <div className="text-[16px] font-semibold text-[#1A1A18]">К сканированию</div>
+                <div className="rounded-full justify-center px-1.5 py-0 bg-[#F8F8F8] text-sm text-[#757575] font-medium">
+                  {notScanned.length}
+                </div>
               </div>
-            )}
-            {receiptPending && <p className="mt-2">Актуальный чек ещё не напечатан.</p>}
-            {reviewRequired && (
-              <div className="mt-2 space-y-2">
-                <p>{orderIsEmpty
-                  ? "В МойСкладе удалены все позиции. Уберите отсканированные товары из заказа."
-                  : sessionActive
-                    ? "Сверьте отсканированные товары с новым составом и уберите лишние единицы."
-                    : "Состав изменился после завершения сборки. Сверьте и отсканируйте заказ заново."}</p>
-                {Boolean(msUpdate.picking_changes?.length) && (
-                  <ul className="max-h-32 space-y-1 overflow-auto">
-                    {msUpdate.picking_changes?.map((item, index) => (
-                      <li key={index}>{item.name}: {item.before} → {item.after}, отсканировано {item.picked}</li>
-                    ))}
-                  </ul>
-                )}
-                <Button type="button" size="sm" variant="outline" disabled={actionsDisabled || readOnly}
-                  onClick={() => void s.confirmPickingUpdate()}>
-                  {orderIsEmpty ? "Подтвердить пустой состав" : sessionActive ? "Состав сверён, применить" : "Начать повторную сборку"}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
 
-        <div className="picking-scan-area">
-          <div className="flex items-center gap-3">
-            <div className="picking-scan-input-wrap relative flex-1">
-              <ScanLine className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A1A18]" aria-hidden="true" />
-              <Input
-                ref={scanInputRef}
-                value={s.scanCode}
-                onChange={(e) => s.setScanCode(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === "Tab") {
-                    e.preventDefault();
-                    void s.pickingScan(s.scanCode);
-                  }
-                }}
-                placeholder="Готово к сканированию"
-                disabled={readOnly || actionsDisabled || reviewRequired}
-                className="picking-scan-input h-9 rounded-none border-0 bg-transparent pl-6 text-[14px] shadow-none placeholder:text-[#747479] focus-visible:ring-0"
-                autoFocus
-                onBlur={() => {
-                  const sincePointerMs = Date.now() - lastPointerDownAtRef.current;
-                  if (sincePointerMs >= 350) focusScanSoon();
-                }}
-              />
-            </div>
-
-            <Button
-              type="button"
-              onClick={() => void s.pickingScan(s.scanCode)}
-              disabled={readOnly || actionsDisabled || reviewRequired || !s.scanCode.trim()}
-              className={cn(
-                "h-8 rounded-md px-3 text-[13px]",
-                !s.scanCode.trim() || readOnly || props.offline || props.forcedUpdate || s.scanBusy
-                  ? "hidden bg-black/10 text-black/40 hover:bg-black/10"
-                  : "bg-[#1A1A18] text-white hover:bg-black/90"
-              )}
-            >
-              Пробить
-            </Button>
-          </div>
-          {s.scanError ? <div className="text-sm text-destructive">{s.scanError}</div> : null}
-          {s.pendingScan ? (
-            <div className="text-xs text-black/50">
-              Отправка: <span className="font-mono">{s.pendingScan.code}</span>
-            </div>
-          ) : null}
-          {s.lastScan ? (
-            <div className="text-xs text-black/50">
-              Последний скан: <span className="font-mono">{s.lastScan.code}</span>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 max-lg:overflow-y-auto lg:grid-cols-[minmax(0,1fr)_355px]">
-          <div className="flex min-h-0 flex-col px-3 pb-3">
-            <div className="flex shrink-0 items-center gap-2 py-3">
-              <div className="text-[16px] font-semibold text-[#1A1A18]">К сканированию</div>
-              <div className="rounded-full justify-center px-1.5 py-0 bg-[#F8F8F8] text-sm text-[#757575] font-medium">
-                {notScanned.length}
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 lg:overflow-y-auto">
-              {s.detailBusy ? (
-                <div key={`loading-${s.selectedId}`} className="picking-product-list" ref={toScanListRef}>
-                  {Array.from({ length: 6 }).map((_, idx) => (
-                    <div key={`to-scan-sk-${idx}`} className="flex min-h-12 items-center gap-3 border-b border-[#F4F4F4] py-1">
-	                      <Skeleton className="h-10 w-10 rounded-md" />
-	                      <div className="min-w-0 flex-1 space-y-1">
-	                        <div className="flex items-center justify-between gap-3">
-	                          <Skeleton className="h-4 w-40" />
-	                          <Skeleton className="h-5 w-20 rounded-md" />
-                        </div>
-	                        <div className="flex items-center gap-3">
-	                          <Skeleton className="h-3 w-28" />
-	                          <Skeleton className="h-3 w-12" />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : itemsForUi.length > 0 && notScanned.length === 0 ? (
-                <div className="flex min-h-[360px] h-full flex-col items-center justify-center gap-3 text-center text-black/60">
-                  <div className="grid h-10 w-10 place-items-center rounded-full">
-                    <BoxCheckIcon className="h-6 w-6 text-black/60" />
-                  </div>
-                  <div className="text-sm font-medium">В сборке не осталось товаров</div>
-                </div>
-              ) : notScannedUi.length ? (
-                <div key={`items-${s.selectedId}`} className="picking-product-list" ref={toScanListRef}>
-                  {notScannedUi.map((it) => (
-                    <PickItemCard
-                      key={`${s.selectedId}:${it.id}`}
-                      it={it}
-                      highlight={s.highlightItemId === it.id}
-                      showRemaining={
-                        Number(it.ordered_qty) > 1 &&
-                        Number(it.picked_qty) >= 1 &&
-                        Number(it.picked_qty) < Number(it.ordered_qty)
-                      }
-                      showDots={true}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="flex min-h-[240px] items-center justify-center text-sm text-black/50">
-                  {itemsForUi.length === 0 ? "Позиции заказа не найдены." : "Все позиции собраны."}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <Card className="picking-ready-panel flex min-h-0 min-w-0 flex-col !rounded-none !border-0 !border-l !border-[#EDEDED] !shadow-none">
-            <CardContent className="min-h-0 flex-1 p-0 lg:overflow-y-auto">
-              {orderData && (
-                <div className="hidden max-lg:block">
-                <OrderPaymentDetails
-                  payments={orderData.payments}
-                  items={previewSource}
-                  deliveryPrice={orderData.delivery?.price}
-                  orderTotal={orderData.total}
-                />
-                </div>
-              )}
-              <CardHeader className="p-3 pb-2">
-                <CardTitle className="text-[15px] font-semibold leading-[18px] text-[#1A1A18]">Готово к отправке</CardTitle>
-              </CardHeader>
-              <div key={`ready-${s.selectedId}`} className="flex w-full flex-col gap-0" ref={readyListRef}>
+              <div className="min-h-0 flex-1 lg:overflow-y-auto">
                 {s.detailBusy ? (
-                  Array.from({ length: 5 }).map((_, idx) => (
-                    <div key={`ready-sk-${idx}`} className="flex w-full items-start gap-3 border-b border-[#EDEDED] px-4 py-3 bg-white">
-                      <Skeleton className="h-11 w-11 rounded-md" />
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <Skeleton className="h-4 w-48" />
-                        <Skeleton className="h-3 w-28" />
+                  <div key={`loading-${s.selectedId}`} className="picking-product-list" ref={toScanListRef}>
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div key={`to-scan-sk-${idx}`} className="flex min-h-12 items-center gap-3 border-b border-[#F4F4F4] py-1">
+                        <Skeleton className="h-10 w-10 rounded-md" />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <Skeleton className="h-4 w-40" />
+                            <Skeleton className="h-5 w-20 rounded-md" />
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <Skeleton className="h-3 w-28" />
+                            <Skeleton className="h-3 w-12" />
+                          </div>
+                        </div>
                       </div>
+                    ))}
+                  </div>
+                ) : itemsForUi.length > 0 && notScanned.length === 0 ? (
+                  <div className="flex min-h-[360px] h-full flex-col items-center justify-center gap-3 text-center text-black/60">
+                    <div className="grid h-10 w-10 place-items-center rounded-full">
+                      <BoxCheckIcon className="h-6 w-6 text-black/60" />
                     </div>
-                  ))
-                ) : itemsForUi.length > 0 && scannedUi.length === 0 ? (
-                  <NoScansEmptyState />
+                    <div className="text-sm font-medium">В сборке не осталось товаров</div>
+                  </div>
+                ) : notScannedUi.length ? (
+                  <div key={`items-${s.selectedId}`} className="picking-product-list" ref={toScanListRef}>
+                    {notScannedUi.map((it) => (
+                      <PickItemCard
+                        key={`${s.selectedId}:${it.id}`}
+                        it={it}
+                        highlight={s.highlightItemId === it.id}
+                        showRemaining={
+                          Number(it.ordered_qty) > 1 &&
+                          Number(it.picked_qty) >= 1 &&
+                          Number(it.picked_qty) < Number(it.ordered_qty)
+                        }
+                        showDots={true}
+                      />
+                    ))}
+                  </div>
                 ) : (
-                  scannedUi.map((it) => <ReadyItemRow key={`${s.selectedId}:${it.id}`} it={it} highlight={s.highlightItemId === it.id} />)
+                  <div className="flex min-h-[240px] items-center justify-center text-sm text-black/50">
+                    {itemsForUi.length === 0 ? "Позиции заказа не найдены." : "Все позиции собраны."}
+                  </div>
                 )}
               </div>
-            </CardContent>
-            <div className="shrink-0">
-              <div className="grid gap-2 border-t border-[#F4F4F4] p-3 text-[13px] leading-4">
-                <div className="flex items-center justify-between">
-                  <div className="text-black/50">Собрано:</div>
-                  <div className="font-semibold">{collectedLabel}</div>
+            </div>
+
+            <Card className="picking-ready-panel flex min-h-0 min-w-0 flex-col !rounded-none !border-0 !border-l !border-[#EDEDED] !shadow-none">
+              <CardContent className="min-h-0 flex-1 p-0 lg:overflow-y-auto">
+                {orderData && (
+                  <div className="hidden max-lg:block">
+                    <OrderPaymentDetails
+                      payments={orderData.payments}
+                      items={previewSource}
+                      deliveryPrice={orderData.delivery?.price}
+                      orderTotal={orderData.total}
+                    />
+                  </div>
+                )}
+                <CardHeader className="p-3 pb-2">
+                  <CardTitle className="text-[15px] font-semibold leading-[18px] text-[#1A1A18]">Готово к отправке</CardTitle>
+                </CardHeader>
+                <div key={`ready-${s.selectedId}`} className="flex w-full flex-col gap-0" ref={readyListRef}>
+                  {s.detailBusy ? (
+                    Array.from({ length: 5 }).map((_, idx) => (
+                      <div key={`ready-sk-${idx}`} className="flex w-full items-start gap-3 border-b border-[#EDEDED] px-4 py-3 bg-white">
+                        <Skeleton className="h-11 w-11 rounded-md" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <Skeleton className="h-4 w-48" />
+                          <Skeleton className="h-3 w-28" />
+                        </div>
+                      </div>
+                    ))
+                  ) : itemsForUi.length > 0 && scannedUi.length === 0 ? (
+                    <NoScansEmptyState />
+                  ) : (
+                    scannedUi.map((it) => <ReadyItemRow key={`${s.selectedId}:${it.id}`} it={it} highlight={s.highlightItemId === it.id} />)
+                  )}
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-black/50">Осталось:</div>
-                  <div className="font-semibold">{formatPositionCount(Math.max(0, totalPositions - positionsDone))}</div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-black/50">Сумма товаров:</div>
-                  <div className="text-right font-semibold tabular-nums">
-                    {totalSum === null ? "—" : `${formatSum(totalSum)} сум`}
-                    {readySum !== null ? <span className="block text-[10px] font-medium leading-3 text-black/40">Собрано: {formatSum(readySum)} сум</span> : null}
+              </CardContent>
+              <div className="shrink-0">
+                <div className="grid gap-2 border-t border-[#F4F4F4] p-3 text-[13px] leading-4">
+                  <div className="flex items-center justify-between">
+                    <div className="text-black/50">Собрано:</div>
+                    <div className="font-semibold">{collectedLabel}</div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-black/50">Осталось:</div>
+                    <div className="font-semibold">{formatPositionCount(Math.max(0, totalPositions - positionsDone))}</div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-black/50">Сумма товаров:</div>
+                    <div className="text-right font-semibold tabular-nums">
+                      {totalSum === null ? "—" : `${formatSum(totalSum)} сум`}
+                      {readySum !== null ? <span className="block text-[10px] font-medium leading-3 text-black/40">Собрано: {formatSum(readySum)} сум</span> : null}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="grid gap-2 border-t border-[#EDEDED] p-3">
-                <Button
-                  className="h-11 w-full rounded-xl bg-violet-600 text-white hover:bg-violet-700"
-                  onClick={handleFinish}
-                  disabled={readOnly || reviewRequired || !sessionActive || actionsDisabled || totalPositions === 0}
-                >
-                  Завершить сборку
-                </Button>
+                <div className="grid gap-2 border-t border-[#EDEDED] p-3">
+                  <Button
+                    className="h-11 w-full rounded-xl bg-violet-600 text-white hover:bg-violet-700"
+                    onClick={handleFinish}
+                    disabled={readOnly || reviewRequired || !sessionActive || actionsDisabled || totalPositions === 0}
+                  >
+                    Завершить сборку
+                  </Button>
+                </div>
+                {s.finishError ? <div className="mt-2 text-sm text-destructive">{s.finishError}</div> : null}
               </div>
-              {s.finishError ? <div className="mt-2 text-sm text-destructive">{s.finishError}</div> : null}
-            </div>
-          </Card>
-        </div>
+            </Card>
+          </div>
         </div>
       </div>
 

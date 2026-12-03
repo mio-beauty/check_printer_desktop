@@ -336,9 +336,9 @@ export function WarehouseOrdersPage(props: {
     const filtered =
       s.mode === "queue" && safeToUpper(s.statusFilter) !== "PICKED"
         ? items.filter((it) => {
-            const statusUp = safeToUpper(it.picking_status);
-            return statusUp !== "PICKED" && statusUp !== "PARTIALLY_PICKED";
-          })
+          const statusUp = safeToUpper(it.picking_status);
+          return statusUp !== "PICKED" && statusUp !== "PARTIALLY_PICKED";
+        })
         : items;
 
     const score = (it: OrderItem) => percent(Number(it.progress?.picked ?? 0), Number(it.progress?.ordered ?? 0));
@@ -426,62 +426,62 @@ export function WarehouseOrdersPage(props: {
 
 
       <section className="warehouse-orders-section" aria-label={s.mode === "problems" ? "Проблемные заказы" : "Очередь заказов"}>
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold leading-6">{s.mode === "problems" ? "Список проблемных заказов" : "Список"}</h2>
-            <p className="text-sm leading-5 text-[#747479]">
-              {s.mode === "problems"
-                ? "PICK_FAILED. Можно открыть заказ и посмотреть причину и аудит."
-                : "Заказы для сборки. Клик по заказу открывает экран сборки."}
-            </p>
-          </div>
-          {s.error && <Badge role="alert" variant="destructive">{s.error}</Badge>}
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold leading-6">{s.mode === "problems" ? "Список проблемных заказов" : "Список"}</h2>
+          <p className="text-sm leading-5 text-[#747479]">
+            {s.mode === "problems"
+              ? "PICK_FAILED. Можно открыть заказ и посмотреть причину и аудит."
+              : "Заказы для сборки. Клик по заказу открывает экран сборки."}
+          </p>
+        </div>
+        {s.error && <Badge role="alert" variant="destructive">{s.error}</Badge>}
 
-          <div className="warehouse-orders-grid" ref={listRef}>
-            {s.loading ? (
-              <>
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <OrderCardSkeleton key={`sk-${idx}`} />
-                ))}
-              </>
-            ) : (
-              <>
-                {visibleItems.length === 0 && <div className="warehouse-empty-state text-sm">Пусто.</div>}
+        <div className="warehouse-orders-grid" ref={listRef}>
+          {s.loading ? (
+            <>
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <OrderCardSkeleton key={`sk-${idx}`} />
+              ))}
+            </>
+          ) : (
+            <>
+              {visibleItems.length === 0 && <div className="warehouse-empty-state text-sm">Пусто.</div>}
 
-                {visibleItems.map((it) => {
-                  const statusUp = safeToUpper(it.picking_status);
-                  const primaryCta =
-                    it.active_session_id || statusUp === "PICKING"
-                      ? "Продолжить"
-                      : statusUp === "PICKED" || statusUp === "PARTIALLY_PICKED" || statusUp === "PICK_FAILED"
-                        ? "Открыть"
-                        : "Начать";
-                  const ctaDisabled = props.actionsDisabled;
-                  const reasonLabel = it.partial_reason_code
-                    ? props.partialReasons.find((r) => r.code === it.partial_reason_code)?.label || it.partial_reason_code
-                    : null;
+              {visibleItems.map((it) => {
+                const statusUp = safeToUpper(it.picking_status);
+                const primaryCta =
+                  it.active_session_id || statusUp === "PICKING"
+                    ? "Продолжить"
+                    : statusUp === "PICKED" || statusUp === "PARTIALLY_PICKED" || statusUp === "PICK_FAILED"
+                      ? "Открыть"
+                      : "Начать";
+                const ctaDisabled = props.actionsDisabled;
+                const reasonLabel = it.partial_reason_code
+                  ? props.partialReasons.find((r) => r.code === it.partial_reason_code)?.label || it.partial_reason_code
+                  : null;
 
-                  return (
-                    <OrderCard
-                      key={it.id}
-                      it={it}
-                      mode={s.mode}
-                      reasonLabel={reasonLabel}
-                      forcedUpdate={props.forcedUpdate}
-                      actionsDisabled={ctaDisabled}
-                      onOpen={() => void s.openDetail(it.id)}
-                      className="warehouse-order-list-card"
-                      onPrimary={
-                        s.mode === "queue"
-                          ? () => (primaryCta === "Начать" ? void s.pickingStart(it.id) : void s.openDetail(it.id))
-                          : undefined
-                      }
-                      primaryLabel={s.mode === "queue" ? primaryCta : null}
-                    />
-                  );
-                })}
-              </>
-            )}
-          </div>
+                return (
+                  <OrderCard
+                    key={it.id}
+                    it={it}
+                    mode={s.mode}
+                    reasonLabel={reasonLabel}
+                    forcedUpdate={props.forcedUpdate}
+                    actionsDisabled={ctaDisabled}
+                    onOpen={() => void s.openDetail(it.id)}
+                    className="warehouse-order-list-card"
+                    onPrimary={
+                      s.mode === "queue"
+                        ? () => (primaryCta === "Начать" ? void s.pickingStart(it.id) : void s.openDetail(it.id))
+                        : undefined
+                    }
+                    primaryLabel={s.mode === "queue" ? primaryCta : null}
+                  />
+                );
+              })}
+            </>
+          )}
+        </div>
       </section>
     </div>
   );

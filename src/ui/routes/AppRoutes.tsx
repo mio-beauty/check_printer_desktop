@@ -76,33 +76,8 @@ export function AppRoutes(props: AppRoutesProps) {
         />
 
         <Route element={<RequireNoForceUpdate forcedUpdate={props.forcedUpdate} />}>
-        <Route
-          path="/login"
-          element={
-            <Layout
-              connectionState={props.connectionState}
-              onMinimize={props.onMinimize}
-              onToggleMaximize={props.onToggleMaximize}
-              onClose={props.onClose}
-              status={props.status}
-              forcedUpdate={props.forcedUpdate}
-              update={props.update}
-              onStartUpdate={props.onStartUpdate}
-              showSidebar={false}
-            >
-              <LoginRoute
-                authed={authed}
-                online={online}
-                forcedUpdate={props.forcedUpdate}
-                hint={props.warehouseHint}
-                settings={props.settings}
-                setSettings={props.setSettings}
-              />
-            </Layout>
-          }
-        />
-        <Route element={<RequireAuth authed={authed} />}>
           <Route
+            path="/login"
             element={
               <Layout
                 connectionState={props.connectionState}
@@ -113,71 +88,96 @@ export function AppRoutes(props: AppRoutesProps) {
                 forcedUpdate={props.forcedUpdate}
                 update={props.update}
                 onStartUpdate={props.onStartUpdate}
+                showSidebar={false}
               >
-                <Outlet />
-              </Layout>
-            }
-          >
-            <Route
-              index
-              element={<Navigate to={defaultAuthedPath} replace />}
-            />
-            <Route
-              path="status"
-              element={
-                <SettingsPage
-                  status={props.status}
-                  settings={props.settings}
-                  setSettings={props.setSettings}
-                  logs={props.logs}
-                  update={props.update}
-                  setUpdate={props.setUpdate}
-                  forcedUpdate={props.forcedUpdate}
-                  onTestPrint={props.onTestPrint}
-                  onCheckUpdates={props.onCheckUpdates}
-                  onStartUpdate={props.onStartUpdate}
-                  onSaveSettings={props.onSaveSettings}
-                  courierAdmin={props.courierAccess === "allowed"}
-                />
-              }
-            />
-            <Route
-              path="status/accounts"
-              element={
-                <CourierAdminGuard access={props.courierAccess} onRetry={props.onCheckCourierAccess}>
-                  <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground" role="status">Загружаем управление аккаунтами…</div>}>
-                    <div className="flex h-full min-h-0 flex-col">
-                      <div className="flex shrink-0 items-center gap-2 border-b px-6 py-3 text-sm">
-                        <Link to="/status" className="text-muted-foreground transition-colors hover:text-foreground">Настройки</Link>
-                        <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
-                        <span className="font-medium">Управление аккаунтами</span>
-                      </div>
-                      <div className="min-h-0 flex-1">
-                        <CouriersPage />
-                      </div>
-                    </div>
-                  </React.Suspense>
-                </CourierAdminGuard>
-              }
-            />
-            <Route
-              path="warehouse"
-              element={
-                <WarehousePage
-                  active
+                <LoginRoute
+                  authed={authed}
                   online={online}
                   forcedUpdate={props.forcedUpdate}
-                  auth={props.status?.warehouseAuth ?? null}
+                  hint={props.warehouseHint}
                   settings={props.settings}
+                  setSettings={props.setSettings}
                 />
+              </Layout>
+            }
+          />
+          <Route element={<RequireAuth authed={authed} />}>
+            <Route
+              element={
+                <Layout
+                  connectionState={props.connectionState}
+                  onMinimize={props.onMinimize}
+                  onToggleMaximize={props.onToggleMaximize}
+                  onClose={props.onClose}
+                  status={props.status}
+                  forcedUpdate={props.forcedUpdate}
+                  update={props.update}
+                  onStartUpdate={props.onStartUpdate}
+                >
+                  <Outlet />
+                </Layout>
               }
-            />
-            <Route path="couriers" element={<Navigate to="/status/accounts" replace />} />
-            <Route path="returns" element={<ReturnsPage />} />
-            <Route path="*" element={<Navigate to={defaultAuthedPath} replace />} />
+            >
+              <Route
+                index
+                element={<Navigate to={defaultAuthedPath} replace />}
+              />
+              <Route
+                path="status"
+                element={
+                  <SettingsPage
+                    status={props.status}
+                    settings={props.settings}
+                    setSettings={props.setSettings}
+                    logs={props.logs}
+                    update={props.update}
+                    setUpdate={props.setUpdate}
+                    forcedUpdate={props.forcedUpdate}
+                    onTestPrint={props.onTestPrint}
+                    onCheckUpdates={props.onCheckUpdates}
+                    onStartUpdate={props.onStartUpdate}
+                    onSaveSettings={props.onSaveSettings}
+                    courierAdmin={props.courierAccess === "allowed"}
+                  />
+                }
+              />
+              <Route
+                path="status/accounts"
+                element={
+                  <CourierAdminGuard access={props.courierAccess} onRetry={props.onCheckCourierAccess}>
+                    <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground" role="status">Загружаем управление аккаунтами…</div>}>
+                      <div className="flex h-full min-h-0 flex-col">
+                        <div className="flex shrink-0 items-center gap-2 border-b px-6 py-3 text-sm">
+                          <Link to="/status" className="text-muted-foreground transition-colors hover:text-foreground">Настройки</Link>
+                          <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                          <span className="font-medium">Управление аккаунтами</span>
+                        </div>
+                        <div className="min-h-0 flex-1">
+                          <CouriersPage />
+                        </div>
+                      </div>
+                    </React.Suspense>
+                  </CourierAdminGuard>
+                }
+              />
+              <Route
+                path="warehouse"
+                element={
+                  <WarehousePage
+                    active
+                    online={online}
+                    forcedUpdate={props.forcedUpdate}
+                    auth={props.status?.warehouseAuth ?? null}
+                    settings={props.settings}
+                  />
+                }
+              />
+              <Route path="couriers" element={<Navigate to="/status/accounts" replace />} />
+              <Route path="returns" element={<ReturnsPage />} />
+              <Route path="*" element={<Navigate to={defaultAuthedPath} replace />} />
+            </Route>
           </Route>
-        </Route>
-        <Route path="*" element={<Navigate to={authed ? defaultAuthedPath : "/login"} replace />} />
+          <Route path="*" element={<Navigate to={authed ? defaultAuthedPath : "/login"} replace />} />
         </Route>
       </Routes>
     </HashRouter>

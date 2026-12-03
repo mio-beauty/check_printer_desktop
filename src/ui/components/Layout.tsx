@@ -51,8 +51,8 @@ export function Layout({
       onStartUpdate={
         onStartUpdate
           ? () => {
-              void onStartUpdate();
-            }
+            void onStartUpdate();
+          }
           : undefined
       }
       onMinimize={onMinimize}

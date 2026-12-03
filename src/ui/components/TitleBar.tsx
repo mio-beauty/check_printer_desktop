@@ -28,7 +28,9 @@ export function TitleBar({
   onClose,
 }: TitleBarProps) {
   const badge = activityState ?? connectionState;
-  const badgeTitle = activityState ? `${activityState.title ?? ""}\n${connectionState.title ?? ""}`.trim() : connectionState.title;
+  const badgeTitle = activityState
+    ? `${activityState.title ?? ""}\n${connectionState.title ?? ""}`.trim()
+    : connectionState.title;
 
   return (
     <div
@@ -36,9 +38,22 @@ export function TitleBar({
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
     >
       <div className="px-2 flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+        >
           <g clip-path="url(#clip0_29_75)">
-            <mask id="mask0_29_75" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+            <mask
+              id="mask0_29_75"
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="20"
+              height="20"
+            >
               <path d="M20 0H0V20H20V0Z" fill="white" />
             </mask>
             <g mask="url(#mask0_29_75)">
@@ -66,7 +81,9 @@ export function TitleBar({
             </clipPath>
           </defs>
         </svg>
-        <span className="text-[13px] text-[#131314] font-medium">Mio beauty Склад принтер</span>
+        <span className="text-[13px] text-[#131314] font-medium">
+          Mio beauty Склад принтер
+        </span>
         {appVersion && (
           <p className="text-[11px] flex items-center text-muted-foreground h-[18px] px-1.5 bg-[#F6F6F7] text-[#747479] rounded-[6px] font-medium leading-[120%]">
             v{appVersion}
@@ -81,15 +98,32 @@ export function TitleBar({
           )}
           title={badgeTitle}
         >
-          <span className="flex h-4 w-4 items-center justify-center text-current">{badge.icon}</span>
+          <span className="flex h-4 w-4 items-center justify-center text-current">
+            {badge.icon}
+          </span>
           <span className="leading-[16px]">{badge.label}</span>
         </div>
       </div>
-      <div className="flex items-center gap-1" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
-        <Button variant="ghost" size="icon" onClick={onMinimize} aria-label="Свернуть" className="rounded-none">
+      <div
+        className="flex items-center gap-1"
+        style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onMinimize}
+          aria-label="Свернуть"
+          className="rounded-none"
+        >
           <Minus className=" w-3.5" strokeWidth={1.5} />
         </Button>
-        <Button variant="ghost" size="icon" onClick={onToggleMaximize} aria-label="Развернуть" className="rounded-none">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleMaximize}
+          aria-label="Развернуть"
+          className="rounded-none"
+        >
           <Square className=" w-3" strokeWidth={1.5} />
         </Button>
         <Button
