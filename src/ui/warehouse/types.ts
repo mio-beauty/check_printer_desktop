@@ -38,6 +38,26 @@ export type OrdersResponse = { items: OrderItem[]; meta?: { limit?: number; offs
 
 export type WarehouseReason = { code: string; label: string };
 
+export type WarehouseReturnLine = {
+  position_id: string;
+  name: string;
+  expected_quantity: number;
+  scanned_quantity: number;
+  sku: string | null;
+};
+
+export type WarehouseReturn = {
+  queue_id: number;
+  order_number: string;
+  accepted_at: string | null;
+  error_code: string | null;
+  lines: WarehouseReturnLine[];
+  salesreturn_id: string | null;
+  status: "awaiting_receipt" | "pending_sync" | "synced" | "sync_failed" | string;
+};
+
+export type WarehouseReturnsResponse = { items: WarehouseReturn[] };
+
 export type OrderEventsResponse = {
   session_id: string | null;
   events: Array<{

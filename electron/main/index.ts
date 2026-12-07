@@ -1768,6 +1768,18 @@ ipcMain.handle(
   },
 );
 
+ipcMain.handle("warehouse:returns", async () => {
+  const res = await warehouseRequestJson("/api/warehouse/returns", { method: "GET", timeoutMs: 12000 });
+  if (!res.ok) {
+    const msg = res.json?.message || res.json?.error || `warehouse/returns failed (${res.status})`;
+    throw new Error(String(msg));
+  }
+  if (!Array.isArray(res.json?.items)) {
+    throw new Error("warehouse/returns returned an invalid response");
+  }
+  return { items: res.json.items };
+});
+
 ipcMain.handle("warehouse:orderDetail", async (_evt, queueId: number) => {
   const res = await warehouseRequestJson(`/api/warehouse/orders/${Number(queueId)}`, { method: "GET", timeoutMs: 12000 });
   if (!res.ok) {

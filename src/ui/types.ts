@@ -3,6 +3,7 @@ import type {
   OrderEventsResponse,
   OrdersResponse,
   WarehouseReason,
+  WarehouseReturnsResponse,
 } from "./warehouse/types";
 import type {
   CourierAdminStatus,
@@ -134,6 +135,7 @@ export interface CheckPrinter {
   warehouseLogin?: (phone: string, password: string) => Promise<{ ok: boolean }>;
   warehouseLogout?: () => Promise<{ ok: boolean }>;
   warehouseOrders?: (params?: WarehouseOrdersParams) => Promise<OrdersResponse>;
+  warehouseReturns?: () => Promise<WarehouseReturnsResponse>;
   warehouseOrderDetail?: (queueId: number) => Promise<OrderDetailResponse>;
   warehouseOrderEvents?: (queueId: number) => Promise<OrderEventsResponse>;
   warehousePrintRetry?: (queueId: number) => Promise<{ ok?: boolean; dispatched?: boolean; print_job?: { id: string; status: string; error?: string | null } }>;
