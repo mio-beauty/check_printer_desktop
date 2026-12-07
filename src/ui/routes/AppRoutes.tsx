@@ -1,6 +1,6 @@
 import React from "react";
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { AlertCircle, CheckCircle2, ChevronRight, CircleX, Loader2, RefreshCw } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { ConnectionState } from "../components/TitleBar";
 import { Layout } from "../components/Layout";
 import { WarehousePage } from "../pages/WarehousePage";
@@ -8,8 +8,7 @@ import { SettingsPage } from "../pages/SettingsPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ForcedUpdatePage } from "../pages/ForcedUpdatePage";
 import { Button } from "../../components/ui/button";
-import { Badge } from "../../components/ui/badge";
-import type { WarehouseReturn, WarehouseReturnsResponse } from "../warehouse/types";
+import { WarehouseReturnsPage } from "../warehouse/pages/WarehouseReturnsPage";
 import type { Settings, UpdateState, LogEntry, PrinterStatus } from "../types";
 
 const CouriersPage = React.lazy(() => import("../pages/CouriersPage").then((module) => ({ default: module.CouriersPage })));
@@ -175,7 +174,7 @@ export function AppRoutes(props: AppRoutesProps) {
                 }
               />
               <Route path="couriers" element={<Navigate to="/status/accounts" replace />} />
-              <Route path="returns" element={<ReturnsPage />} />
+              <Route path="returns/*" element={<WarehouseReturnsPage />} />
               <Route path="*" element={<Navigate to={defaultAuthedPath} replace />} />
             </Route>
           </Route>
@@ -183,116 +182,6 @@ export function AppRoutes(props: AppRoutesProps) {
         </Route>
       </Routes>
     </HashRouter>
-  );
-}
-
-function returnStatusLabel(status: WarehouseReturn["status"]): string {
-  switch (status) {
-    case "awaiting_receipt": return "Ожидает приёмки";
-    case "pending_sync": return "Синхронизация с МойСклад";
-    case "synced": return "Синхронизирован";
-    case "sync_failed": return "Ошибка синхронизации";
-    default: return status;
-  }
-}
-
-function ReturnsPage() {
-  const [items, setItems] = React.useState<WarehouseReturn[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [refreshing, setRefreshing] = React.useState(false);
-
-  const loadReturns = React.useCallback(async (manual = false) => {
-    if (!window.checkPrinter?.warehouseReturns) {
-      setError("Загрузка возвратов недоступна в этой версии приложения.");
-      setLoading(false);
-      return;
-    }
-
-    if (manual) setRefreshing(true);
-    else setLoading(true);
-    setError(null);
-    try {
-      const response: WarehouseReturnsResponse = await window.checkPrinter.warehouseReturns();
-      setItems(response.items);
-    } catch (loadError) {
-      setError(String((loadError as Error)?.message || loadError || "Не удалось загрузить возвраты."));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    void loadReturns();
-  }, [loadReturns]);
-
-  return (
-    <section className="flex h-full min-h-0 flex-col">
-      <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-4 border-b px-6">
-        <h1 className="text-xl font-semibold tracking-tight">Возвраты</h1>
-        <Button type="button" variant="outline" size="sm" onClick={() => void loadReturns(true)} disabled={loading || refreshing}>
-          {refreshing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-          Обновить
-        </Button>
-      </header>
-      <div className="min-h-0 flex-1 overflow-auto p-6">
-        {loading ? (
-          <div className="grid min-h-48 place-items-center text-sm text-muted-foreground" role="status">
-            <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Загружаем возвраты…</span>
-          </div>
-        ) : error ? (
-          <div className="grid min-h-48 place-items-center p-6 text-center">
-            <div className="grid justify-items-center gap-3 text-muted-foreground">
-              <AlertCircle className="size-8 text-destructive" aria-hidden="true" />
-              <p className="max-w-md text-sm">{error}</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => void loadReturns(true)} disabled={refreshing}>
-                <RefreshCw className={refreshing ? "animate-spin" : ""} /> Повторить
-              </Button>
-            </div>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="grid min-h-48 place-items-center p-6 text-center">
-            <div className="grid justify-items-center gap-3 text-muted-foreground">
-              <CircleX className="size-8" aria-hidden="true" />
-              <p className="max-w-sm text-sm">Возвратов пока нет.</p>
-            </div>
-          </div>
-        ) : (
-          <div className="mx-auto grid w-full max-w-5xl gap-4">
-            {items.map((item) => (
-              <article key={item.queue_id} className="rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-                  <div>
-                    <h2 className="text-base font-semibold">Заказ №{item.order_number || item.queue_id}</h2>
-                    <p className="mt-1 text-xs text-muted-foreground">Задача #{item.queue_id}</p>
-                  </div>
-                  <Badge variant={item.status === "sync_failed" ? "destructive" : item.status === "synced" ? "secondary" : "outline"}>
-                    {item.status === "synced" ? <CheckCircle2 className="mr-1 size-3" /> : null}
-                    {returnStatusLabel(item.status)}
-                  </Badge>
-                </div>
-                <div className="grid gap-2 pt-4">
-                  {(item.lines || []).map((line) => (
-                    <div key={line.position_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{line.name}</p>
-                        {line.sku ? <p className="text-xs text-muted-foreground">Артикул: {line.sku}</p> : null}
-                      </div>
-                      <p className="shrink-0 text-muted-foreground">
-                        Принято: <span className="font-semibold text-foreground">{line.scanned_quantity}</span> / {line.expected_quantity}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                {item.error_code ? <p className="mt-3 text-sm text-destructive">Ошибка: {item.error_code}</p> : null}
-                {item.accepted_at ? <p className="mt-3 text-xs text-muted-foreground">Принят: {new Date(item.accepted_at).toLocaleString("ru-RU")}</p> : null}
-              </article>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
 

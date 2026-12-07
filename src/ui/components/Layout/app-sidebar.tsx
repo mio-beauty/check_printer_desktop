@@ -33,7 +33,7 @@ export function AppSidebar({ returnedProductCount }: AppSidebarProps) {
       <nav className="app-navigation-links" aria-label="Основная навигация">
         {navigation.map(({ name, url, icon: Icon }) => {
           const active = pathname === url
-            || (url === "/warehouse" && pathname.startsWith("/warehouse/"))
+            || pathname.startsWith(`${url}/`)
             || (url === "/status" && (pathname.startsWith("/status/") || pathname === "/couriers"));
           return (
             <Link

@@ -58,6 +58,8 @@ export type WarehouseReturn = {
 
 export type WarehouseReturnsResponse = { items: WarehouseReturn[] };
 
+export type WarehouseReturnMutationResponse = { return: WarehouseReturn };
+
 export type OrderEventsResponse = {
   session_id: string | null;
   events: Array<{

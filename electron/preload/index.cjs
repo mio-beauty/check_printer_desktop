@@ -36,6 +36,9 @@ contextBridge.exposeInMainWorld("checkPrinter", {
   warehouseLogout: () => ipcRenderer.invoke("warehouse:logout"),
   warehouseOrders: (params) => ipcRenderer.invoke("warehouse:orders", params || {}),
   warehouseReturns: () => ipcRenderer.invoke("warehouse:returns"),
+  warehouseReturnScan: (queueId, barcode, operationId, quantity) =>
+    ipcRenderer.invoke("warehouse:returnScan", { queueId, barcode, operationId, quantity }),
+  warehouseReturnAccept: (queueId) => ipcRenderer.invoke("warehouse:returnAccept", queueId),
   warehouseOrderDetail: (queueId) => ipcRenderer.invoke("warehouse:orderDetail", queueId),
   warehouseOrderEvents: (queueId) => ipcRenderer.invoke("warehouse:orderEvents", queueId),
   warehousePrintRetry: (queueId) => ipcRenderer.invoke("warehouse:printRetry", queueId),

@@ -1780,6 +1780,58 @@ ipcMain.handle("warehouse:returns", async () => {
   return { items: res.json.items };
 });
 
+ipcMain.handle(
+  "warehouse:returnScan",
+  async (_evt, payload: { queueId: number; barcode: string; operationId: string; quantity?: number }) => {
+    const queueId = Number(payload?.queueId);
+    const barcode = String(payload?.barcode ?? "").trim();
+    const operationId = String(payload?.operationId ?? "").trim();
+    const quantity = payload?.quantity;
+
+    if (!Number.isSafeInteger(queueId) || queueId <= 0) throw new Error("invalid_return_id");
+    if (barcode.length < 1 || barcode.length > 128) throw new Error("invalid_barcode");
+    if (operationId.length < 1 || operationId.length > 64) throw new Error("invalid_operation_id");
+    if (quantity !== undefined && (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0)) {
+      throw new Error("invalid_scan_quantity");
+    }
+
+    const body: { barcode: string; operation_id: string; quantity?: number } = { barcode, operation_id: operationId };
+    if (quantity !== undefined) body.quantity = quantity;
+
+    const res = await warehouseRequestJson(`/api/warehouse/returns/${queueId}/scan`, {
+      method: "POST",
+      json: body,
+      timeoutMs: 15000,
+    });
+    if (!res.ok) {
+      const code = res.json?.code || res.json?.error_code || res.json?.message || `return_scan_failed_${res.status}`;
+      throw new Error(String(code));
+    }
+    if (!res.json?.return || Number(res.json.return.queue_id) !== queueId || !Array.isArray(res.json.return.lines)) {
+      throw new Error("invalid_return_response");
+    }
+    return { return: res.json.return };
+  },
+);
+
+ipcMain.handle("warehouse:returnAccept", async (_evt, queueIdValue: number) => {
+  const queueId = Number(queueIdValue);
+  if (!Number.isSafeInteger(queueId) || queueId <= 0) throw new Error("invalid_return_id");
+
+  const res = await warehouseRequestJson(`/api/warehouse/returns/${queueId}/accept`, {
+    method: "POST",
+    timeoutMs: 15000,
+  });
+  if (!res.ok) {
+    const code = res.json?.code || res.json?.error_code || res.json?.message || `return_accept_failed_${res.status}`;
+    throw new Error(String(code));
+  }
+  if (!res.json?.return || Number(res.json.return.queue_id) !== queueId || !Array.isArray(res.json.return.lines)) {
+    throw new Error("invalid_return_response");
+  }
+  return { return: res.json.return };
+});
+
 ipcMain.handle("warehouse:orderDetail", async (_evt, queueId: number) => {
   const res = await warehouseRequestJson(`/api/warehouse/orders/${Number(queueId)}`, { method: "GET", timeoutMs: 12000 });
   if (!res.ok) {
