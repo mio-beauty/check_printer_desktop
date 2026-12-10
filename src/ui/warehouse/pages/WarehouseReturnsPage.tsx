@@ -170,7 +170,7 @@ export function WarehouseReturnsPage() {
   const scanInputRef = React.useRef<HTMLInputElement | null>(null);
   const pendingScanRef = React.useRef<PendingScan | null>(null);
   const mutationBusyRef = React.useRef(false);
-  const fetchingRef = React.useRef(false);
+  const fetchingRef = React.useRef<number | null>(null);
   const requestSequenceRef = React.useRef(0);
   const mountedRef = React.useRef(false);
   const pollAttemptsRef = React.useRef(0);
@@ -186,7 +186,7 @@ export function WarehouseReturnsPage() {
   });
 
   const loadReturns = React.useCallback(async (manual = false, quiet = false) => {
-    if (fetchingRef.current) return;
+    if (fetchingRef.current !== null) return;
     const fetchReturns = window.checkPrinter?.warehouseReturns;
     if (!fetchReturns) {
       setLoadError("Qaytarimlar funksiyasi ushbu ilova versiyasida mavjud emas.");
@@ -194,8 +194,8 @@ export function WarehouseReturnsPage() {
       return;
     }
 
-    fetchingRef.current = true;
     const requestSequence = ++requestSequenceRef.current;
+    fetchingRef.current = requestSequence;
     if (manual) setRefreshing(true);
     else if (!quiet && !hasLoadedRef.current) setLoading(true);
     if (!quiet) setLoadError(null);
@@ -214,7 +214,7 @@ export function WarehouseReturnsPage() {
         setLoadError(returnErrorMessage(error, "load"));
       }
     } finally {
-      fetchingRef.current = false;
+      if (fetchingRef.current === requestSequence) fetchingRef.current = null;
       if (mountedRef.current && requestSequence === requestSequenceRef.current) {
         setLoading(false);
         if (manual) setRefreshing(false);
@@ -228,6 +228,8 @@ export function WarehouseReturnsPage() {
     return () => {
       mountedRef.current = false;
       requestSequenceRef.current++;
+      // StrictMode replays this effect; let the next setup start a fresh request.
+      fetchingRef.current = null;
     };
   }, [loadReturns]);
 
